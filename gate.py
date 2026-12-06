@@ -84,7 +84,14 @@ def is_crawler(request: Request) -> bool:
     return bool(_BOTS.search(request.headers.get("user-agent", "")))
 
 
+# Paywall switch. Off by default since 2026-12-06: every article is free and the site earns from
+# AdSense. Set PAYWALL=on to restore the subscription gate without a code change.
+PAYWALL_ON = os.environ.get("PAYWALL", "off").strip().lower() in ("on", "1", "true", "yes")
+
+
 def can_read(request: Request) -> bool:
+    if not PAYWALL_ON:
+        return True
     return is_crawler(request) or bool(_access(request.cookies.get(COOKIE) or "").get("paid"))
 
 
@@ -159,7 +166,7 @@ def gated(request: Request, lead_html: str, rest_html: str, source: str = "artic
 
 
 def ld(obj: dict) -> dict:
-    return {**obj, **LD_GATED}
+    return {**obj, **LD_GATED} if PAYWALL_ON else obj
 
 
 def _safe_return(url: str | None) -> str:
