@@ -260,5 +260,5 @@ def make_router(site: dict, page_fn) -> APIRouter:
 
 
 FOOTER_LINKS = ('<a href="/about">About</a> · <a href="/contact">Contact</a> · <a href="/editorial-policy">Editorial policy</a> · '
-                '<a href="/privacy">Privacy</a> · <a href="/cookies">Cookies</a> · <a href="/terms">Terms</a> · <a href="/disclaimer">Disclaimer</a>')
+                '<a href="/privacy">Privacy</a> · <a href="/cookies">Cookies</a> · <a href="/terms">Terms</a> · <a href="/disclaimer">Disclaimer</a> · <a href="#" onclick="window.cpConsentOpen&&cpConsentOpen();return false">Cookie settings</a>')
 PATHS = ["/about", "/contact", "/editorial-policy", "/privacy", "/cookies", "/terms", "/disclaimer"]

@@ -63,6 +63,49 @@ def _e(s) -> str:
     return html.escape(str(s or ""), quote=True)
 
 
+EDITOR = {
+    "name": os.getenv("EDITOR_NAME", "Dimitrios Gkikas"),
+    "slug": os.getenv("EDITOR_SLUG", "dimitrios-gkikas"),
+    "role": "Editor",
+    "bio": os.getenv("EDITOR_BIO",
+                     "Dimitrios Gkikas is the editor of CompePharma and holds editorial responsibility for everything it publishes. "
+                     "He is General Manager of PQRA, the Athens consultancy in pharmacovigilance, quality, regulatory affairs and "
+                     "market access that publishes CompePharma, and works on pharmaceutical commercial operations, regulatory affairs "
+                     "and compliance in Greece and Cyprus. He holds a degree in biology."),
+}
+EDITOR_URL = f"/author/{EDITOR['slug']}"
+
+
+def _byline() -> str:
+    return f'By <a href="{EDITOR_URL}" rel="author" style="color:inherit;font-weight:700">{_e(EDITOR["name"])}</a>, {_e(EDITOR["role"])}'
+
+
+def _author_ld() -> dict:
+    return {"@type": "Person", "name": EDITOR["name"], "jobTitle": EDITOR["role"], "url": BASE + EDITOR_URL}
+
+
+# Off-topic filter. The shared engine picks up some SEC filers that are not pharma businesses (mining, cannabis,
+# tobacco, crypto, shipping ...). Company stories that hit these terms are dropped unless they also carry a clear
+# drug/clinical signal. Regulator items (approvals, recalls, notices) are always pharma and always kept.
+_OFF_TOPIC = re.compile(
+    r"rare earth|copper|\bgold\b|silver mine|mining|\bmines?\b|lithium|uranium|\boil\b|natural gas|petroleum|drone|"
+    r"crypto|bitcoin|blockchain|digital currency|stablecoin|real estate|\breit\b|identity verif|authid|biometric|"
+    r"cannabis|marijuana|\bhemp\b|tobacco|cigarette|nicotine|\bvap(?:e|ing)\b|beverage|brewer|restaurant|apparel|"
+    r"semiconductor|electric vehicle|\bev\b|solar|wind farm|shipping|airline|casino|gambling|esports|metaverse|\bnft\b|"
+    r"cybersecur|defen[cs]e contractor|aerospace", re.I)
+_PHARMA_STRONG = re.compile(r"\b(?:fda|ema|chmp|clinical|phase [1-3]|patients?|drug candidate|therapeutic|prescription)\b", re.I)
+_BLOCK = {s.strip().lower() for s in os.getenv("OFF_TOPIC_PUBLISHERS", "").split(",") if s.strip()}
+
+
+def _on_topic(it: dict) -> bool:
+    if it.get("kind") != "company":
+        return True
+    if (it.get("publisher") or "").strip().lower() in _BLOCK:
+        return False
+    txt = " ".join(str(it.get(k) or "") for k in ("publisher", "title", "summary"))
+    return not (_OFF_TOPIC.search(txt) and not _PHARMA_STRONG.search(txt))
+
+
 def _get(path: str, timeout: float = 25):
     import httpx
     r = httpx.get(VIGIEYE + path, timeout=timeout, headers={"User-Agent": "CompePharma portal"})
@@ -75,7 +118,7 @@ def _load(force: bool = False) -> dict:
         if not force and time.time() - _cache["t"] < 600 and _cache["items"]:
             return _cache
         try:
-            items = _get("/api/business-news?limit=400&days=45").get("items", [])
+            items = [i for i in _get("/api/business-news?limit=400&days=45").get("items", []) if _on_topic(i)]
             if items:
                 _cache["items"] = items
             try:
@@ -177,7 +220,7 @@ def icard(a: dict, big: bool = False) -> str:
             f'<span class="kk {k}">{_e(KIND_LABEL.get(k, "Analysis"))}</span>{who}'
             f'<h3><a href="/insights/{_e(a["slug"])}">{_e(a["title"])}</a></h3>'
             f'{_figs(a) if k == "earnings" else ""}<p class="dek">{_e(a.get("dek"))}</p>'
-            f'<div class="by">{_e(_fmt(a.get("date", "")))} · CompePharma editorial</div></div></article>')
+            f'<div class="by">{_byline()} · {_e(_fmt(a.get("date", "")))}</div></div></article>')
 
 
 def _nl_box(place: str) -> str:
@@ -459,12 +502,13 @@ def _mast() -> str:
             f'<div class="cta"><a class="btn" href="/reader/login">Sign in</a></div></div></header>')
 
 
-def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None) -> HTMLResponse:
+def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
+          robots: str | None = None) -> HTMLResponse:
     can = canonical or (BASE + path)
     lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
     beats_li = "".join(f'<li><a href="/news/{k}">{_e(v)}</a></li>' for k, v, _ in BEATS)
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{_e(title)}</title><meta name="description" content="{_e(desc)}"><link rel="canonical" href="{_e(can)}">
+<title>{_e(title)}</title><meta name="description" content="{_e(desc)}"><link rel="canonical" href="{_e(can)}">{f'<meta name="robots" content="{_e(robots)}">' if robots else ""}
 <meta property="og:type" content="website"><meta property="og:site_name" content="CompePharma"><meta property="og:title" content="{_e(title)}">
 <meta property="og:description" content="{_e(desc)}"><meta property="og:url" content="{_e(can)}"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#000000"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">{FONTS}<style>{CSS}</style>{lds}</head><body>
@@ -472,12 +516,12 @@ def _page(title: str, desc: str, path: str, body: str, canonical: str | None = N
 <span><a href="/reader/login">Sign in / Subscribe</a><a href="/newsletter">Free daily email</a><a href="/market-analysis">Market analysis</a><a href="/enterprise">Enterprise solutions</a><a class="vx" href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a><a href="/app"><span class="vx">CompePharma </span>CRM &amp; HR →</a></span></div></div>
 {_mast()}{body}
 <footer><div class="wrap"><div class="fg"><div><div class="logo">Compe<b style="color:#2dd4bf">Pharma</b></div>
-<p style="margin-top:10px;max-width:420px">Pharma business news written by CompePharma's editorial system from company filings with the SEC and
-official FDA, EMA and European Commission records. Not investment advice.</p></div>
+<p style="margin-top:10px;max-width:420px">Pharma business news and analysis from company filings with the SEC and official FDA, EMA and
+European Commission records, drafted with AI assistance. Editor: <a href="{EDITOR_URL}" style="color:#fff">{_e(EDITOR["name"])}</a>. Not investment advice.</p></div>
 <div><h4>Sections</h4><ul>{beats_li}</ul></div>
 <div><h4>Regulatory</h4><ul><li><a href="{VIGIEYE}/">VigiEye news</a></li><li><a href="{VIGIEYE}/pdufa">PDUFA calendar</a></li>
 <li><a href="{VIGIEYE}/approvals">Approvals</a></li><li><a href="{VIGIEYE}/safety">Safety</a></li><li><a href="{VIGIEYE}/newsletter">Daily email</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="/newsletter">Daily email</a></li><li><a href="/enterprise">Enterprise solutions</a></li><li><a href="/market-analysis">5-year market analysis</a></li><li><a href="/app">CRM &amp; HR app</a></li><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy &amp; cookies</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div></div>
+<div><h4>Company</h4><ul><li><a href="/newsletter">Daily email</a></li><li><a href="/enterprise">Enterprise solutions</a></li><li><a href="/market-analysis">5-year market analysis</a></li><li><a href="/app">CRM &amp; HR app</a></li><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy &amp; cookies</a></li><li><a href="#" onclick="window.cpConsentOpen&&cpConsentOpen();return false">Cookie settings</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div></div>
 <div class="fine">© {date.today().year} CompePharma, published by PQRA, Marousi, Athens. Every story is original reporting by CompePharma; outbound links go only to official
 sources (regulators and SEC filings).<br>{_legal.FOOTER_NOTE}</div></div></footer></body></html>""")
 
@@ -734,28 +778,29 @@ def story(sid: str, request: Request):
     share = BASE + f"/story/{sid}"
     color = BEAT_COLOR.get(it.get("beat"), "#334155")
     body = f"""{_beatbar(it.get("beat"))}<main class="wrap"><div class="cols" style="margin-top:26px"><article class="art" style="--c:{color}">
-{_label(it)}<h1>{_e(title)}</h1>{f'<p class="dek">{_e(dek)}</p>' if dek else ""}{_meta(it)}
+{_label(it)}<h1>{_e(title)}</h1>{f'<p class="dek">{_e(dek)}</p>' if dek else ""}<div class="by">{_byline()}</div>{_meta(it)}
 <div class="share"><a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(share)}" target="_blank" rel="noopener">Share on LinkedIn</a>
 <a href="mailto:?subject={quote(title)}&body={quote(share)}">Email</a></div>
 <div style="margin:20px 0 26px">{_thumb(it, "wide")}</div>
 {paras_gated}
 {f'<p><a class="btn teal" href="{_e(src)}" target="_blank" rel="noopener">{_e(src_label)}: {_e(it.get("publisher"))} ↗</a></p>' if src else ""}
-<p class="note">{"Written by CompePharma's editorial system from the company's filing; claims are the company's." if it["kind"] == "company" else "Written by CompePharma's editorial system from the official record."}
-AI-assisted; check the source before acting. Not investment advice.</p>
+<p class="note">{"Drafted with AI assistance from the company's filing; claims are the company's." if it["kind"] == "company" else "Drafted with AI assistance from the official record."}
+Edited by <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>. Check the source before acting. Not investment advice.</p>
 <section style="margin-top:40px"><div class="hd" style="--c:{color}"><span>More {_e(BEAT_LABEL.get(it.get("beat"), ""))}</span><a href="/news/{_e(it.get("beat"))}">All →</a></div>
 <div class="bg" style="grid-template-columns:repeat(3,minmax(0,1fr))">{"".join(gcard(i) for i in rel)}</div></section>
 </article>{_side(c, "story", {it["id"]})}</div></main>"""
     ld = [{"@context": "https://schema.org", "@type": "NewsArticle", "headline": title[:110], "datePublished": it.get("date"),
            "description": (dek or (body_p[0] if body_p else ""))[:300], "isBasedOn": src,
            "image": [f"{BASE}/thumb/{it.get('beat', 'industry')}/{hashlib.sha1(it['id'].encode()).hexdigest()[:10]}.svg"],
-           "publisher": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}]
+           "author": _author_ld(), "publisher": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}]
     # CompePharma's own business write-up is an original article and canonical to itself; until it exists the
     # page shows VigiEye's text, so it points search engines at VigiEye's copy to avoid a duplicate.
     own = st.get("edition") == "cp"
     if len(body_p) > 1 or take:
         ld = [_gate.ld(ld[0])]
+    # Short news write-ups stay readable but out of the index: only the /insights/ analysis is meant for search.
     return _page(f"{title[:90]} | CompePharma", (dek or title)[:155], f"/story/{sid}", body,
-                 canonical=None if own else (it.get("vigieye_url") or None), ld=ld)
+                 canonical=None if own else (it.get("vigieye_url") or None), ld=ld, robots="noindex,follow")
 
 
 _GLYPH = {
@@ -832,19 +877,20 @@ def insight(slug: str, request: Request):
     share = BASE + f"/insights/{slug}"
     body = f"""{_beatbar("insights")}<main class="wrap"><div class="cols" style="margin-top:26px"><article class="art" style="--c:{color}">
 <span class="kk {k}">{_e(KIND_LABEL.get(k, "Analysis"))}</span>{who}<h1>{_e(a["title"])}</h1><p class="dek">{_e(a.get("dek"))}</p>
-<div class="by">{_e(_fmt(a.get("date", "")))} · CompePharma editorial</div>
+<div class="by">{_byline()} · {_e(_fmt(a.get("date", "")))}</div>
 <div class="share"><a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(share)}" target="_blank" rel="noopener">Share on LinkedIn</a>
 <a href="mailto:?subject={quote(a["title"])}&body={quote(share)}">Email</a></div>
 {f'<div class="statp">{figs}</div>' if figs else f'<div style="margin:20px 0 6px">{_ins_thumb(a)}</div>'}
 {secs_gated}
 {f'<h2 class="sh" style="font-size:18px">Sources</h2><ul class="srcs">{srcs}</ul>' if srcs else ""}
-<p class="note">Written by CompePharma's editorial system (AI-assisted, model {_e(a.get("model"))}) strictly from the official material listed.
+<p class="note">Drafted with AI assistance (model {_e(a.get("model"))}) strictly from the official material listed, and published under the editorial
+responsibility of <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.
 {"Earnings analysis is based on the company's results release filed with the SEC, not on the earnings call. " if k == "earnings" else ""}It can contain errors; check the sources. Not investment advice.</p>
 {f'<section style="margin-top:36px"><div class="hd" style="--c:{color}"><span>More {_e(KIND_LABEL.get(k, ""))}</span><a href="/insights?type={k}">All →</a></div><div class="ig" style="grid-template-columns:repeat(3,minmax(0,1fr))">{"".join(icard(x) for x in more)}</div></section>' if more else ""}
 </article>{_side(c, "insight")}</div></main>"""
     ld = [{"@context": "https://schema.org", "@type": "OpinionNewsArticle" if k == "opinion" else "AnalysisNewsArticle",
            "headline": a["title"][:110], "description": a.get("dek", ""), "datePublished": a.get("date"),
-           "author": {"@type": "Organization", "name": "CompePharma editorial"},
+           "author": _author_ld(),
            "publisher": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}]
     if len(_secs) > 1 or take:
         ld = [_gate.ld(ld[0])]
@@ -1006,10 +1052,7 @@ def news_sitemap():
     from datetime import timedelta
     since = (date.today() - timedelta(days=2)).isoformat()
     arts = [a for a in (_load().get("insights") or []) if (a.get("date") or "") >= since]
-    stories = [i for i in (_load().get("items") or []) if i.get("cp_story") and (i.get("date") or "") >= since]
-    body = "".join(f"<url><loc>{_e(BASE)}/story/{_e(_sid(i))}</loc><news:news><news:publication><news:name>CompePharma</news:name>"
-                   f"<news:language>en</news:language></news:publication><news:publication_date>{_e(i.get('date'))}</news:publication_date>"
-                   f"<news:title>{_e(i['title'])}</news:title></news:news></url>" for i in stories) + "".join(f"<url><loc>{_e(BASE)}/insights/{_e(a['slug'])}</loc><news:news><news:publication><news:name>CompePharma</news:name>"
+    body = "".join(f"<url><loc>{_e(BASE)}/insights/{_e(a['slug'])}</loc><news:news><news:publication><news:name>CompePharma</news:name>"
                    f"<news:language>en</news:language></news:publication><news:publication_date>{_e(a.get('date'))}</news:publication_date>"
                    f"<news:title>{_e(a['title'])}</news:title></news:news></url>" for a in arts)
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
@@ -1018,13 +1061,45 @@ def news_sitemap():
 
 @router.get("/sitemap.xml", include_in_schema=False)
 def sitemap():
-    today = date.today().isoformat()
-    urls = ["/", "/insights", "/newsletter", "/enterprise", "/market-analysis", "/market-analysis/top-100-drugs", "/about", "/contact", "/editorial-policy", "/privacy", "/terms", "/disclaimer"] + [f"/news/{k}" for k, _, _ in BEATS] + \
-           [f"/insights/{a['slug']}" for a in (_load().get("insights") or [])[:200]] + \
-           [f"/story/{_sid(i)}" for i in (_load().get("items") or []) if i.get("cp_story")]
-    body = "".join(f"<url><loc>{_e(BASE + u)}</loc><lastmod>{today}</lastmod><changefreq>hourly</changefreq></url>" for u in urls)
+    """Index pages and the /insights/ analysis only; /story/ pages are noindex. lastmod is the real publish date."""
+    c = _load()
+    ins = [a for a in (c.get("insights") or [])[:200] if a.get("slug")]
+    items = c.get("items") or []
+    newest = max([str(x.get("date") or "") for x in ins + items] or [""])
+    beat_new = {k: max([str(i.get("date") or "") for i in items if i.get("beat") == k] or [""]) for k, _, _ in BEATS}
+    rows = [("/", newest), ("/insights", max([str(a.get("date") or "") for a in ins] or [""]))]
+    rows += [(f"/news/{k}", beat_new[k]) for k, _, _ in BEATS]
+    rows += [(u, "") for u in ("/newsletter", "/enterprise", "/market-analysis", "/market-analysis/top-100-drugs", "/about",
+                               "/contact", "/editorial-policy", EDITOR_URL, "/privacy", "/cookies", "/terms", "/disclaimer")]
+    rows += [(f"/insights/{a['slug']}", str(a.get("date") or "")) for a in ins]
+
+    def lm(d: str) -> str:
+        return f"<lastmod>{_e(d[:10])}</lastmod>" if re.match(r"^\d{4}-\d{2}-\d{2}", d or "") else ""
+    body = "".join(f"<url><loc>{_e(BASE + u)}</loc>{lm(d)}</url>" for u, d in rows)
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
                     media_type="application/xml")
+
+
+@router.get("/author/{slug}", response_class=HTMLResponse, include_in_schema=False)
+def author(slug: str):
+    if slug != EDITOR["slug"]:
+        raise HTTPException(404)
+    c = _load()
+    ins = (c.get("insights") or [])[:24]
+    grid = "".join(icard(a) for a in ins) or '<p class="note">No articles yet.</p>'
+    body = f"""{_beatbar("")}<div class="shead" style="--c:#e4322b"><div class="wrap"><span class="kk">{_e(EDITOR["role"])}</span>
+<h1>{_e(EDITOR["name"])}</h1><p style="max-width:760px">{_e(EDITOR["bio"])}</p></div></div>
+<main class="wrap"><div class="cols" style="margin-top:28px"><div>
+<div class="box" style="margin-bottom:22px"><h2 style="margin:0 0 8px;font-size:20px">How CompePharma articles are made</h2>
+<p style="margin:0">Articles are drafted with the help of AI language models strictly from official sources: company filings with the SEC and
+records of the FDA, EMA and European Commission. {_e(EDITOR["name"])} sets the editorial rules, chooses what is published and is responsible
+for corrections. Read the <a href="/editorial-policy">editorial policy</a> or <a href="/contact">contact the editor</a>.</p></div>
+<div class="hd" style="--c:#e4322b"><span>Latest analysis</span><a href="/insights">All →</a></div>
+<div class="ig" style="grid-template-columns:repeat(2,minmax(0,1fr))">{grid}</div></div>{_side(c, "insights")}</div></main>"""
+    ld = [{"@context": "https://schema.org", "@type": "ProfilePage",
+           "mainEntity": {**_author_ld(), "description": EDITOR["bio"],
+                          "worksFor": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}}]
+    return _page(f"{EDITOR['name']}, {EDITOR['role']} | CompePharma", EDITOR["bio"][:155], EDITOR_URL, body, ld=ld)
 
 # ---- public ticker feed (same contract as VigiEye's /api/ticker) ----------------------------
 # Lets partner sites (pqra.gr etc.) show CompePharma's "Coming up" FDA dates in their own tickers.

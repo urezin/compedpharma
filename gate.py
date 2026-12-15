@@ -154,6 +154,8 @@ def gated(request: Request, lead_html: str, rest_html: str, source: str = "artic
     """Lead is always shown; the rest only to paying subscribers and crawlers (inside .gated for the markup)."""
     if not rest_html.strip():
         return lead_html
+    if not PAYWALL_ON:                       # free site: full text for everyone, no paywall box next to the ads
+        return f"{lead_html}{rest_html}"
     if is_crawler(request):
         return f'{lead_html}<div class="gated">{rest_html}</div>'
     info = _access(request.cookies.get(COOKIE) or "", fresh="subscribed" in request.query_params)
