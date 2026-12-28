@@ -187,7 +187,8 @@ def _cookie(resp, request: Request, tok: str):
 
 def _page(title: str, body: str) -> str:
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<meta name="robots" content="noindex"><title>{_e(title)} | CompePharma</title></head>'
+            f'<meta name="robots" content="noindex"><title>{_e(title)} | CompePharma</title>'
+            '<link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2"></head>'
             f'<body style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:60px auto;padding:0 16px;color:#0f172a">'
             f'<h1 style="font-size:26px">{_e(title)}</h1>{body}<p><a href="/">CompePharma home</a></p></body></html>')
 
