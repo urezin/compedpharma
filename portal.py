@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "11"
+CSS_V = "12"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -530,7 +530,7 @@ def api_ticker(limit: int = 20, region: str = ""):
 
 
 # ---- page shell ----------------------------------------------------------------------------------------
-NAV = [("news", "/news", "News"), ("stocks", "/stocks", "Stocks"), ("data", "/data/best-selling-drugs", "Medicines"), ("calendar", "/calendar", "FDA & EMA"), ("tools", "/tools", "Calculators"), ("guides", "/guides", "Guides")]
+NAV = [("news", "/news", "News"), ("outlook", "/outlook", "Outlooks"), ("stocks", "/stocks", "Stocks"), ("data", "/data/best-selling-drugs", "Medicines"), ("calendar", "/calendar", "FDA & EMA"), ("tools", "/tools", "Calculators"), ("guides", "/guides", "Guides")]
 
 
 def _beatbar(active: str = "") -> str:
@@ -617,5 +617,5 @@ def author(slug: str):
 def sitemap():
     import hub
     import stocks
-    body = "".join(f"<url><loc>{_e(BASE + u)}</loc></url>" for u in hub.SITEMAP + stocks.ANALYSED)
+    body = "".join(f"<url><loc>{_e(BASE + u)}</loc></url>" for u in hub.SITEMAP + stocks.ANALYSED + ["/outlook"] + [f"/medicines/{k}" for k in __import__("medicines").SLUG])
     return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>', media_type="application/xml")

@@ -123,7 +123,9 @@ def home():
     s0 = STORIES[0]
     body = f"""<main class="hub tr"><h1 class="vh">CompePharma: news and data on the business of medicines</h1><div class="wrap tg">
 <div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_photos.img(s0, True)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
-<div class="rows">{"".join(_row(s) for s in STORIES[1:8])}</div><a class="all" href="/news">All news</a>
+<div class="rows">{"".join(_row(s) for s in STORIES[1:4])}</div>
+<section class="olh"><h2 class="sh">Product outlooks to {_m.END}</h2><div class="ol2"><div><h3>Set to gain most</h3>{_m._otab(_m.movers()[0])}</div><div><h3>Set to lose most</h3>{_m._otab(_m.movers()[1])}</div></div><a class="all" href="/outlook">All 100 outlooks and our predicted top 10</a></section>
+<div class="rows r2">{"".join(_row(s) for s in STORIES[4:9])}</div><a class="all" href="/news">All news</a>
 <section><h2 class="sh">Company results</h2><ul class="ecards">{_s.cards()}</ul><a class="all" href="/stocks">All companies and the stock picker</a></section>
 <section><h2 class="sh">Newswire</h2><p class="shn">New filings from companies and regulators. Each line opens the original document.</p><ul class="wire">{_wire_html(_wire(8)) or "<li>The newswire is being refreshed.</li>"}</ul><a class="all" href="/filings">All filings</a></section></div>
 <aside class="rail"><section class="rb"><h2 class="sh">FDA and EMA calendar</h2><ol class="dl">{_datelist()}</ol><a class="all" href="/calendar">Full calendar</a></section>
