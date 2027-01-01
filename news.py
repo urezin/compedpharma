@@ -77,7 +77,6 @@ def _blister(weeks: int = 6) -> str:
 def _sell() -> str:
     """The paid product, on the front page and under each story."""
     return f"""<section class="offr"><div class="wrap offg">
-<div class="stage" aria-hidden="true"><div class="box3"><div class="bf bfr"><span class="bw">Compe<b>Pharma</b></span><strong>Your<br>medicine</strong><u>Five-year market analysis</u><i class="cap"></i><small>1 report and 1 Excel model</small></div><div class="bf sd"><span>Your medicine</span></div><div class="bf tp3"></div></div></div>
 <div><h2>Order a market report</h2>
 <p class="sl">Choose any medicine in our EU and US catalogue. We model its sales for five years and send you a PDF report with the Excel file behind it.</p>
 <ol class="how"><li><b>Choose</b><span>Find your medicine and tell us your markets.</span></li><li><b>We write</b><span>We reply by email, usually within one business day.</span></li><li><b>You receive</b><span>The report and the Excel model, by email.</span></li></ol>
@@ -98,31 +97,43 @@ def _doors() -> str:
     return "".join(f'<li><a href="{u}"><b>{_e(t)}</b><span>{_e(x)}</span></a></li>' for u, t, x in rows)
 
 
+def _row(s) -> str:
+    return (f'<article class="rw"><a href="/news/{s["slug"]}"><div class="pic">{news_art.art(s)}</div><div><span class="kx">{_e(TOPICS[s["topics"][0]])}</span>'
+            f'<h3>{_e(s["title"])}</h3><p>{_e(s["dek"])}</p>{_when(s)}</div></a></article>')
+
+
+def _datelist(n: int = 8) -> str:
+    li = ""
+    for x in _h._dates(n):
+        d = date.fromisoformat(x["date"][:10])
+        kind = "EMA opinions on new EU medicines" if x.get("ema") else "FDA decision due" if "PDUFA" in str(x.get("label")) else "FDA expert meeting"
+        li += f'<li{" class=eu" if x.get("ema") else ""}><a href="{_e(x.get("url"))}"><b>{d.day} {d.strftime("%b")}</b><span>{_e(x.get("title"))}<small>{kind}</small></span></a></li>'
+    return li or "<li>The calendar is being refreshed.</li>"
+
+
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)
 def home():
+    import json as _j
     import medicines as _m
-    wire = _wire(4)
-    g = [_h.GUIDE[k] for k in ("licensing-deals-biobucks", "chance-of-approval-by-phase", "biotech-cash-runway", "eu-data-exclusivity-new-rules", "gross-to-net-explained")]
-    pop = "".join(f'<a href="/medicines/{k}">{_e(_m.name(_m.SLUG[k]))}</a>' for k in ("mounjaro", "keytruda", "ozempic", "eliquis"))
-    tools = "".join(f'<li><a href="/tools/{t["slug"]}"><b>{_e(t["q"])}</b><span>{_e(t["name"])}</span></a></li>' for t in _h.TOOLS if t["calc"] in ("pdufa", "rnpv", "deal", "runway", "loe"))
     import stocks as _s
-    body = f"""<main class="hub fp">
-<section class="hero2"><div class="wrap herog"><div class="hl"><h1>Pharma stocks, read through their medicines</h1><p>Rank drugmakers your way. Read their results line by line. Look up any of the 100 best-selling medicines. Free.</p>{_m.box(big=True)}<p class="pop"><span>Try</span>{pop}<a href="/stocks/eli-lilly">Eli Lilly</a></p></div>
-{_s.widget()}</div></section>
-<nav class="doors" aria-label="What you can do here"><div class="wrap"><ul>{_doors()}</ul></div></nav>
-<section class="wrap nws"><div class="nh"><h2>Latest news</h2><a class="all" href="/news">All news</a></div>{_card(STORIES[0], "lead", "h3")}
-<div class="trio">{"".join(_card(s, "std", dek=False) for s in STORIES[1:4])}</div><div class="trio">{"".join(_card(s, "line", dek=False) for s in STORIES[4:7])}</div></section>
-<section class="ern tintb"><div class="wrap"><div class="nh"><h2>Results, read line by line</h2><a class="all" href="/stocks">All companies</a></div><ul class="ecards">{_s.cards()}</ul></div></section>
-<section class="wrap mapx"><div class="nh"><h2>The 40 best-selling medicines</h2><a class="all" href="{_h.DATA_PATH}">All 100</a></div>
-<div class="hr"><canvas id="cab" tabindex="0" role="img" aria-label="The 40 best-selling medicines as tablets. A larger tablet means higher sales. Use the arrow keys to go through them and Enter to open one. The Medicines page has the same list as a table."></canvas>
-<div class="cap2"><p>Bigger tablet, higher sales. Choose one to open it.</p><ul><li style="--d:#ff7a66">Cancer</li><li style="--d:#2c55f0">Immune system</li><li style="--d:#ffc433">Diabetes, obesity</li><li style="--d:#d3173c">Heart, kidney</li><li style="--d:#fff">Other</li></ul><a id="tip" class="tip" href="{_h.DATA_PATH}" aria-live="polite"></a></div></div></section>
-<section class="wrap wr"><div><h2>Newswire</h2><p>New filings from companies and regulators. Each line opens the original document.</p><a class="all" href="/filings">All filings</a></div><ul class="wire">{_wire_html(wire) or "<li>The newswire is being refreshed.</li>"}</ul></section>
-{_blister()}
-<section class="wrap work"><div><div class="nh"><h2>Work it out</h2><a class="all" href="/tools">All nine calculators</a></div><ul class="gs">{tools}</ul></div><div><div class="nh"><h2>Understand it</h2><a class="all" href="/guides">All {len(_h.GUIDE)} guides</a></div><ul class="gs">{"".join(f'<li><a href="/guides/{x["slug"]}"><b>{_e(x["title"])}</b><span>{_e(x["short"])}</span></a></li>' for x in g)}</ul></div></section>
-{_sell()}
-<section class="nlb"><div class="wrap nlg"><div><h2>Get it by email</h2><p>New stories, FDA and EMA dates and filings. Free, on weekday mornings. Stop with one click.</p></div>{_signup("home")}</div></section>
-</main><script type="application/json" id="tablets">{_m.tablets_json()}</script><script src="/static/cabinet.js?v={_h.JS_V}" defer></script>
-<script type="application/json" id="picker-data">{_s.data_json()}</script><script src="/static/picker.js?v={_h.JS_V}" defer></script>"""
+    g = [_h.GUIDE[k] for k in ("licensing-deals-biobucks", "chance-of-approval-by-phase", "biotech-cash-runway", "eu-data-exclusivity-new-rules", "gross-to-net-explained")]
+    tools = "".join(f'<li><a href="/tools/{t["slug"]}">{_e(t["q"])}</a></li>' for t in _h.TOOLS if t["calc"] in ("pdufa", "rnpv", "deal", "runway", "loe"))
+    top = "".join(f'<li><a href="{x["u"]}"><span>{_e(x["b"])}<small>{_e(x["c"])}</small></span><b>${x["s"]:.1f}bn</b></a></li>' for x in _j.loads(_m.tablets_json(10).replace("<\\/", "</")))
+    s0 = STORIES[0]
+    body = f"""<main class="hub tr"><h1 class="vh">CompePharma: news and data on the business of medicines</h1><div class="wrap tg">
+<div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_art.art(s0)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
+<div class="rows">{"".join(_row(s) for s in STORIES[1:8])}</div><a class="all" href="/news">All news</a>
+<section><h2 class="sh">Company results</h2><ul class="ecards">{_s.cards()}</ul><a class="all" href="/stocks">All companies and the stock picker</a></section>
+<section><h2 class="sh">Newswire</h2><p class="shn">New filings from companies and regulators. Each line opens the original document.</p><ul class="wire">{_wire_html(_wire(8)) or "<li>The newswire is being refreshed.</li>"}</ul><a class="all" href="/filings">All filings</a></section></div>
+<aside class="rail"><section class="rb"><h2 class="sh">FDA and EMA calendar</h2><ol class="dl">{_datelist()}</ol><a class="all" href="/calendar">Full calendar</a></section>
+{adsense.unit()}
+<section class="rb">{_s.widget()}</section>
+<section class="rb"><h2 class="sh">Top 10 medicines by sales, 2025</h2><ol class="t10">{top}</ol><a class="all" href="{_h.DATA_PATH}">All 100 medicines</a></section>
+<section class="rb bx"><h2>Free morning email</h2><p>New stories, FDA and EMA dates and filings, on weekdays. Stop with one click.</p>{_signup("home")}</section>
+<section class="rb"><h2 class="sh">Calculators</h2><ul class="pl">{tools}</ul><a class="all" href="/tools">All nine calculators</a></section>
+<section class="rb"><h2 class="sh">Guides</h2><ul class="pl">{"".join(f'<li><a href="/guides/{x["slug"]}">{_e(x["title"])}</a></li>' for x in g)}</ul><a class="all" href="/guides">All {len(_h.GUIDE)} guides</a></section>
+<section class="rb bx"><h2>Market reports</h2><p>A five-year sales model of any medicine in our EU and US catalogue, as a PDF report with the Excel file. From {_b.PRICE_STANDARD}.</p><a class="b1" href="/market-analysis">Order a report</a></section></aside></div>
+</main><script type="application/json" id="picker-data">{_s.data_json()}</script><script src="/static/picker.js?v={_h.JS_V}" defer></script>"""
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "CompePharma", "url": BASE + "/", "potentialAction": {"@type": "SearchAction", "target": BASE + "/search?q={q}", "query-input": "required name=q"}},
           {"@context": "https://schema.org", "@type": "NewsMediaOrganization", "name": "CompePharma", "url": BASE + "/", "email": "info@pqra.gr", "logo": BASE + "/icon-512.png",
            "publishingPrinciples": BASE + "/editorial-policy", "correctionsPolicy": BASE + "/editorial-policy", "parentOrganization": {"@type": "Organization", "name": "PQRA"}}]
@@ -146,7 +157,7 @@ def font(name: str):
 def newsroom():
     tabs = "".join(f'<a href="/news/{k}">{_e(v)}</a>' for k, v in TOPICS.items())
     body = f"""<main class="hub"><div class="wrap head"><h1>News</h1><p>Stories on sales, prices, deals, approvals and patents. Each one is built on filings and data that you can open.</p><nav class="tabs" aria-label="Topics"><a class="on" href="/news">All</a>{tabs}<a href="/filings">Newswire</a></nav></div>
-<section class="wrap nlist">{"".join(_card(s, "std") for s in STORIES)}</section>
+<section class="wrap rows nlr">{"".join(_row(s) for s in STORIES)}</section>
 <section class="wrap nwire"><h2>Newswire</h2><p class="wn">New official filings. Each line opens the original document. The one-line descriptions are made with AI assistance.</p><ul class="wire">{_wire_html(_wire(12))}</ul><a class="all" href="/filings">All filings</a></section></main>"""
     return _page("Pharma business news | CompePharma", "News on pharma sales, prices, deals, approvals and patents, each story with its sources.", "/news", body, active="news")
 
@@ -155,7 +166,7 @@ def _topic(k: str) -> HTMLResponse:
     tabs = '<a href="/news">All</a>' + "".join(f'<a class="{"on" if x == k else ""}" href="/news/{x}">{_e(v)}</a>' for x, v in TOPICS.items()) + '<a href="/filings">Newswire</a>'
     st = [s for s in STORIES if k in s["topics"]]
     body = f"""<main class="hub"><div class="wrap head"><h1>{_e(TOPICS[k])}</h1><nav class="tabs" aria-label="Topics">{tabs}</nav></div>
-<section class="wrap nlist">{"".join(_card(s, "std") for s in st)}</section>
+<section class="wrap rows nlr">{"".join(_row(s) for s in st)}</section>
 <section class="wrap nwire"><h2>From the newswire</h2><ul class="wire">{_wire_html(_wire(20, WIRE[k])) or "<li>Nothing new right now.</li>"}</ul></section></main>"""
     return _page(f"{TOPICS[k]} | CompePharma news", f"CompePharma news: {TOPICS[k].lower()}.", f"/news/{k}", body, active="news", robots="noindex,follow")
 
@@ -179,7 +190,7 @@ def story(slug: str):
 <aside class="next"><h2>Work it out yourself</h2><a href="/tools/{tool['slug']}"><b>{_e(tool['q'])}</b><span>{_e(tool['name'])}</span></a>
 <h2>Understand it</h2>{"".join(f'<a href="/guides/{k}"><b>{_e(_h.GUIDE[k]["title"])}</b><span>Guide</span></a>' for k in s['rel'])}
 <h2>Get the morning email</h2><p class="asn">FDA dates, new filings and one guide. Free, on weekdays.</p>{_signup("story")}</aside></div></article>
-<section class="wrap nws mr"><div class="nh"><h2>More news</h2></div><div class="trio">{"".join(_card(x, "std", dek=False) for x in more)}</div></section>{_sell()}</main>"""
+<section class="wrap nws mr"><div class="nh"><h2>More news</h2></div><div class="rows">{"".join(_row(x) for x in more)}</div></section>{_sell()}</main>"""
     ld = [{"@context": "https://schema.org", "@type": "NewsArticle", "headline": s["title"][:110], "description": s["dek"], "datePublished": s["date"] + "T08:00:00+02:00", "dateModified": s["date"] + "T08:00:00+02:00",
            "image": [f"{BASE}/news-image/{slug}.png"], "mainEntityOfPage": BASE + path, "inLanguage": "en", "isAccessibleForFree": True,
            "author": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/about"}, "editor": {"@type": "Person", "name": EDITOR["name"], "url": BASE + EDITOR_URL},

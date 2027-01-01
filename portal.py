@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "7"
+CSS_V = "8"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -540,10 +540,13 @@ def _beatbar(active: str = "") -> str:
 def _mast(active: str = "") -> str:
     import medicines
     links = "".join(f'<a href="{u}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{_e(t)}</a>' for k, u, t in NAV)
-    find = "" if active in ("home", "search") else medicines.box()          # those two pages have the large search box
-    return (f'<a class="skip" href="#main">Skip to content</a><header class="bar{"" if find else " nos"}"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
-            f'<nav class="dn" aria-label="Main">{links}</nav>{find}<a class="b1 rep" href="/market-analysis">Order a report</a>'
-            f'<details class="mm"><summary>Menu</summary><nav aria-label="Menu">{links}<a href="/filings">Newswire</a><a href="/newsletter">Free email</a><a href="/about">About us</a></nav></details></div></header>')
+    find = "" if active == "search" else medicines.box()          # the search page has its own large box
+    t = date.today()
+    links += f'<a href="/filings"{" aria-current=" + chr(34) + "page" + chr(34) if active == "filings" else ""}>Newswire</a><a href="/market-analysis">Reports</a>'
+    return (f'<a class="skip" href="#main">Skip to content</a><div class="ut"><div class="wrap"><span>{t.strftime("%A")}, {t.day} {t.strftime("%B %Y")}</span>'
+            f'<nav aria-label="Service"><a href="/newsletter">Free morning email</a><a href="/about">About us</a><a href="/contact">Contact</a><a class="cta" href="/market-analysis">Order a market report</a></nav></div></div>'
+            f'<header class="bar tb"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a><span class="strap">News and data on the business of medicines</span>{find}</div>'
+            f'<nav class="sn" aria-label="Main"><div class="wrap">{links}</div></nav></header>')
 
 
 def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
