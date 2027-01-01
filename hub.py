@@ -27,7 +27,7 @@ router = APIRouter()
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = {g["slug"]: g for g in _g.GUIDES}
 DATA_PATH = "/data/best-selling-drugs"
-JS_V = "2"
+JS_V = "3"
 
 
 # ---- calculators -------------------------------------------------------------------------------------

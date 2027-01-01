@@ -1,6 +1,6 @@
 """CompePharma stories. Each one is reported from primary records (company filings, FDA, CMS) or from our own data set, and
 each one has a chart drawn from the same numbers as the text. To publish a story, add an entry at the top of STORIES with an
-`art` function from news_art.py. Keep headlines factual. `date` is ISO; `topics` are keys of TOPICS."""
+`art` entry (kind and data, see news_art.py). Keep headlines factual. `date` is ISO; `topics` are keys of TOPICS."""
 from guides_data import table
 
 TOPICS = {"markets": "Sales and markets", "pricing": "Pricing and policy", "launches": "Approvals", "deals": "Deals", "legal": "Patents"}
@@ -30,7 +30,8 @@ CLIFF = [(2026, 30.6, 6), (2027, 26.7, 6), (2028, 33.1, 5), (2029, 80.9, 8), (20
 DEALS = [("Sanofi", "Insmed", 41.0), ("CVC and GBL", "Recordati", 12.4), ("Sun Pharma", "Organon", 11.75), ("Merck KGaA", "Bio-Techne", 11.3), ("AbbVie", "Apogee", 10.9), ("GSK", "Nuvalent", 10.6), ("Vertex", "Crinetics", 10.0)]
 
 STORIES = [
- dict(slug="mounjaro-passes-keytruda", art="cross", date="2027-01-01", topics=["markets"],
+ dict(slug="mounjaro-passes-keytruda", art=dict(tone="butter", kind="slope", hot="Mounjaro", lo="#8a94a6", rows=[("Keytruda", 23.3, 25.0, "$23.3bn", "$25.0bn"), ("Mounjaro", 15.6, 29.3, "$15.6bn", "$29.3bn")], **{"from": "Jan to Sep 2025", "to": "Jan to Sep 2026"},
+           label="Mounjaro rises from 15.6 to 29.3 billion dollars and passes Keytruda, which rises from 23.3 to 25.0"), date="2027-01-01", topics=["markets"],
   title="Mounjaro has passed Keytruda as the world's best-selling medicine",
   seo="Mounjaro passes Keytruda as the best-selling medicine",
   dek="Lilly's diabetes medicine sold $29.3bn in the first nine months of 2026. Merck's cancer medicine, first in 2025, sold $25.0bn.",
@@ -51,7 +52,8 @@ STORIES = [
 <p>The scenarios we published in November put Mounjaro at $28.9bn for all of 2026 in the base case. It passed that in nine months. Please read our 2026 figure for Mounjaro as out of date until we rebuild the model on full-year results.</p>
 <h2>What to watch</h2>
 <ul><li>Full-year results from both companies, due in the coming weeks.</li><li>Medicare's new price for the rival semaglutide, <a href="/news/medicare-prices-2027">in force since today</a>.</li><li>Foundayo, Lilly's obesity tablet, approved in April 2026. It sold $184m in the third quarter.</li></ul>"""),
- dict(slug="medicare-prices-2027", art="prices", date="2027-01-01", topics=["pricing"],
+ dict(slug="medicare-prices-2027", art=dict(tone="cobalt", kind="bars", hot="Ozempic", title="New price as a share of the 2024 list price", rows=[(n.split(",")[0], d / c, f"-{round((1 - d / c) * 100)}%") for n, _, c, d, _v in sorted(MFP, key=lambda r: r[3] / r[2])],
+           label="The new Medicare price as a share of the list price for 15 medicines. Cuts run from 38 to 85 percent"), date="2027-01-01", topics=["pricing"],
   title="Medicare's new prices start today: 15 medicines, cut by 38% to 85%",
   seo="Medicare negotiated prices 2027: all 15 medicines",
   dek="Ozempic and Wegovy fall to $274 a month from a list price of $959. Four medicines from the first round leave the list on the same day.",
@@ -71,7 +73,7 @@ STORIES = [
 <p>Entresto, Stelara, Xarelto and NovoLog/Fiasp had negotiated prices in 2026 and no longer do. The law takes a medicine off the list once a generic or biosimilar is approved and really on the market. From then on, competition is meant to set the price. Farxiga, Januvia, Janumet, Ofev and Pomalyst follow on 1 January 2028, so three medicines priced today keep that price for a single year.</p>
 <h2>What to watch</h2>
 <ul><li>By 1 February, CMS has to name the medicines for 2029.</li><li>Prices for the third round, 2028, are already published. Our <a href="/guides/medicare-drug-price-negotiation">guide to the negotiation</a> explains how to put them in a forecast.</li></ul>"""),
- dict(slug="sanofi-insmed-biggest-deal-2026", art="bubbles", date="2027-01-01", topics=["deals"],
+ dict(slug="sanofi-insmed-biggest-deal-2026", art=dict(tone="mint", kind="tablets", rows=[(t, v, f"${v:g}bn") for _, t, v in DEALS], label="Tablets sized by deal value. Insmed at 41 billion dollars is far larger than six others between 10 and 12.4 billion"), date="2027-01-01", topics=["deals"],
   title="Sanofi's $41bn for Insmed was more than three times any other deal of 2026",
   seo="Biggest pharma deals of 2026: Sanofi and Insmed",
   dek="Six other takeovers worth $10bn or more were announced in the year. None came near it. An FDA decision this month is the first test.",
@@ -92,7 +94,7 @@ STORIES = [
 <p>Insmed's shareholders and the competition authorities have to agree. Sanofi expects to close in the first half of 2027. Before that, on 28 January, the FDA is due to decide whether Arikayce can be used in more patients and move from accelerated to full approval.</p>
 <h2>What to watch</h2>
 <ul><li>28 January: the <a href="/news/fda-decisions-january-2027">FDA decision on Arikayce</a>.</li><li>Insmed's shareholder vote.</li><li>Sun Pharma's purchase of Organon, which the companies expect to close early in 2027.</li></ul>"""),
- dict(slug="fda-approvals-2026-record", art="columns", date="2027-01-01", topics=["launches"],
+ dict(slug="fda-approvals-2026-record", art=dict(tone="lilac", kind="columns", hot="2026", rows=[(str(y), n, str(n)) for y, n in APPROVALS], label="New medicines approved by the FDA each year from 2018 to 2026. 2026 is highest with 61"), date="2027-01-01", topics=["launches"],
   title="The FDA approved 61 new medicines in 2026, and rivals kept arriving in pairs",
   seo="FDA approvals 2026: 61 new medicines",
   dek="It is the highest yearly total on the FDA's list, above the 59 of 2018. For patients the competition may matter more than the record.",
@@ -112,7 +114,7 @@ STORIES = [
 <h2>What the number leaves out</h2>
 <p>The list counts active ingredients that were never approved before by the FDA's drug centre. It does not include vaccines and gene therapies, which another centre handles, or new uses of older medicines. It was last updated on 21 December, so a late approval could still be added.</p>
 <p>A high count is not a forecast for 2027 either. The total fell from 59 to 48 after the last record.</p>"""),
- dict(slug="fda-decisions-january-2027", art="month", date="2027-01-01", topics=["launches"],
+ dict(slug="fda-decisions-january-2027", art=dict(tone="coral", kind="month", year=2027, month=1, marks={21: "Muscle", 28: "Lung", 29: "Tremor", 30: "Immune"}, label="January 2027 as a blister pack with four FDA target dates: 21, 28, 29 and 30 January"), date="2027-01-01", topics=["launches"],
   title="FDA in January: four dated decisions, and two medicines asking for a first approval",
   seo="FDA decisions January 2027: dates and what to know",
   dek="Duchenne on the 21st, a lung infection on the 28th, essential tremor on the 29th and a rare immune disease on the 30th.",
@@ -133,7 +135,7 @@ STORIES = [
 <h2>How likely is a yes?</h2>
 <p>Between 2011 and 2020, about 91% of applications for new medicines that reached the FDA were approved in the end. That is an average over all diseases and includes second attempts. It says little about one file, and less about one date.</p>
 <p>The live list, with every date we know of, is on our <a href="/calendar">FDA calendar</a>.</p>"""),
- dict(slug="patent-cliff-2029", art="cliff", date="2027-01-01", topics=["legal", "markets"],
+ dict(slug="patent-cliff-2029", art=dict(tone="ink", kind="columns", hot="2029", rows=[(str(y), v, f"${v:.0f}bn") for y, v, _ in CLIFF], label="2025 sales by year of losing US protection. 2029 is highest with 81 billion dollars"), date="2027-01-01", topics=["legal", "markets"],
   title="Forget 2026. The patent cliff that matters is 2029",
   seo="Patent cliff 2026 to 2031: the year that matters is 2029",
   dek="We counted what the 100 best-selling medicines earn in the year they lose US protection. One year holds $81bn of the $212bn.",

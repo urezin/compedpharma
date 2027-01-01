@@ -1,92 +1,132 @@
-"""Chart art for the stories: every picture on the site is drawn from the numbers in the text. 1200 x 675, inline SVG."""
+"""Chart art. The pill is the unit: bars are capsules, deals are tablets, dates sit in a blister pack.
+A story names a kind and its data, so new stories need no new drawing code:
+  art=dict(tone="butter", kind="columns", rows=[("2025", 46, "46"), ("2026", 61, "61")], hot="2026", label="...")
+Kinds: columns, bars, slope, tablets, month. Tones: butter, cobalt, mint, lilac, coral, ink, sky, foil. 1200 x 675."""
+import calendar
 import math
 
-from news_data import APPROVALS, CLIFF, DEALS, MFP
-
-NAVY, RED, TEAL, GOLD, PALE, MUT = "#0f1b2d", "#e5484d", "#57b8ac", "#f0c05a", "#eef2f5", "#9fb0c1"
-
-
-def _t(x, y, s, size=26, fill="#fff", w=500, a="start", f="sans"):
-    fam = "var(--serif,Georgia,serif)" if f == "serif" else "var(--sans,Archivo,Arial,sans-serif)"
-    return f'<text x="{x:.0f}" y="{y:.0f}" font-size="{size}" font-weight="{w}" fill="{fill}" text-anchor="{a}" style="font-family:{fam}">{s}</text>'
+INK = "#131a2b"
+TONES = {"butter": "#ffc433", "cobalt": "#2c55f0", "mint": "#7fdcc2", "lilac": "#cbbcff", "coral": "#ff7a66", "ink": "#131a2b", "sky": "#a9dcf8", "foil": "#dfe5ea"}
+DARK = {"cobalt", "ink"}
+RED = "#e02433"
 
 
-def _svg(label, bg, body):
-    return f'<svg class="nart" viewBox="0 0 1200 675" role="img" aria-label="{label}" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="675" fill="{bg}"/>{body}</svg>'
+def _t(x, y, s, size=26, fill=INK, w=600, a="start"):
+    return f'<text x="{x:.0f}" y="{y:.0f}" font-size="{size:.0f}" font-weight="{w}" fill="{fill}" text-anchor="{a}" style="font-family:var(--sans,Arial,sans-serif);letter-spacing:-.02em">{s}</text>'
 
 
-def cross():
-    y = lambda v: 590 - (v - 12) / 20 * 480
-    x0, x1 = 330, 860
-    b = "".join(f'<line x1="{x}" x2="{x}" y1="86" y2="600" stroke="#2c3d54" stroke-width="2"/>' for x in (x0, x1))
-    b += f'<line x1="{x0}" y1="{y(23.3):.0f}" x2="{x1}" y2="{y(25.0):.0f}" stroke="{MUT}" stroke-width="9"/><line x1="{x0}" y1="{y(15.6):.0f}" x2="{x1}" y2="{y(29.3):.0f}" stroke="{RED}" stroke-width="15"/>'
-    for v, x, c, r in ((23.3, x0, MUT, 13), (25.0, x1, MUT, 13), (15.6, x0, RED, 18), (29.3, x1, RED, 18)):
-        b += f'<circle cx="{x}" cy="{y(v):.0f}" r="{r}" fill="{c}"/>'
-    b += _t(x0 - 34, y(23.3) + 13, "$23.3bn", 42, MUT, 700, "end") + _t(x0 - 34, y(15.6) + 13, "$15.6bn", 42, RED, 700, "end")
-    b += _t(x1 + 36, y(29.3) + 4, "$29.3bn", 62, "#fff", 800) + _t(x1 + 36, y(29.3) + 44, "Mounjaro", 32, RED, 700) + _t(x1 + 36, y(25.0) + 12, "$25.0bn", 42, MUT, 700) + _t(x1 + 36, y(25.0) + 48, "Keytruda", 32, MUT, 600)
-    b += _t(x0, 645, "Jan to Sep 2025", 27, MUT, 500, "middle") + _t(x1, 645, "Jan to Sep 2026", 27, MUT, 500, "middle")
-    return _svg("Line chart. Mounjaro rises from 15.6 to 29.3 billion dollars and passes Keytruda, which rises from 23.3 to 25.0", NAVY, b)
+DEFS = ('<defs><linearGradient id="pgh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#131a2b" stop-opacity=".2"/></linearGradient>'
+        '<linearGradient id="pgv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#131a2b" stop-opacity=".2"/></linearGradient>'
+        '<linearGradient id="pgd" x1=".2" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#131a2b" stop-opacity=".18"/></linearGradient></defs>')
 
 
-def prices():
-    rows = sorted(MFP, key=lambda r: r[3] / r[2])
-    b, h, top = "", 36.4, 70
-    for i, (n, _, c, d, _v) in enumerate(rows):
-        y = top + i * h
-        hot = n.startswith("Ozempic")
-        b += _t(372, y + 21, n.split(",")[0], 24, "#fff" if hot else "#c9d4de", 700 if hot else 500, "end")
-        b += f'<rect x="392" y="{y:.0f}" width="640" height="27" fill="#25364c"/><rect x="392" y="{y:.0f}" width="{640 * d / c:.0f}" height="27" fill="{GOLD if hot else TEAL}"/>'
-        b += _t(1052, y + 22, f"-{round((1 - d / c) * 100)}%", 25, GOLD if hot else "#fff", 700)
-    b += _t(392, 50, "New price as a share of the 2024 list price", 25, MUT)
-    return _svg("Bar chart of 15 medicines: the new Medicare price as a share of the list price. Cuts run from 38 to 85 percent", NAVY, b)
+def _h(x, y, w, h, c1, c2=None, split=.5):
+    """Horizontal capsule; c2 colours the part right of the split."""
+    r, w = h / 2, max(w, h)
+    s = f'<rect x="{x + 3:.1f}" y="{y + h * .14:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="#131a2b" opacity=".16"/><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{c2 or c1}"/>'
+    if c2:
+        m = min(max(x + w * split, x + r), x + w - r)
+        s += f'<path d="M{m:.1f} {y:.1f}H{x + r:.1f}a{r:.1f} {r:.1f} 0 0 0 0 {h:.1f}H{m:.1f}z" fill="{c1}"/><rect x="{m - 1.5:.1f}" y="{y:.1f}" width="3" height="{h:.1f}" fill="#131a2b" opacity=".16"/>'
+    return s + f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="url(#pgh)"/>'
 
 
-def columns():
-    b = f'<line x1="70" x2="1130" y1="590" y2="590" stroke="{NAVY}" stroke-width="3"/>'
-    for i, (y, n) in enumerate(APPROVALS):
-        x, h, hot = 84 + i * 117, n * 7.6, y == 2026
-        b += f'<rect x="{x}" y="{590 - h:.0f}" width="88" height="{h:.0f}" fill="{"#c8232c" if hot else "#9db3c4"}"/>' + _t(x + 44, 590 - h - 16, n, 56 if hot else 34, "#c8232c" if hot else NAVY, 800 if hot else 600, "middle") + _t(x + 44, 632, y, 27, NAVY, 700 if hot else 500, "middle")
-    return _svg("Column chart of new medicines approved by the FDA each year from 2018 to 2026. 2026 is highest with 61", PALE, b)
+def _v(x, base, w, h, c1, c2=None):
+    """Upright capsule standing on `base`; c2 colours the lower half. Short values become a flat tablet."""
+    r, y = min(w, h) / 2, base - h
+    s = f'<rect x="{x + 6:.1f}" y="{y + 5:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="#131a2b" opacity=".16"/><rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="{c2 if c2 and h > w * 1.3 else c1}"/>'
+    if c2 and h > w * 1.3:
+        m = y + h / 2
+        s += f'<path d="M{x:.1f} {m:.1f}V{y + r:.1f}a{r:.1f} {r:.1f} 0 0 1 {w:.1f} 0V{m:.1f}z" fill="{c1}"/><rect x="{x:.1f}" y="{m - 1.5:.1f}" width="{w:.1f}" height="3" fill="#131a2b" opacity=".16"/>'
+    return s + f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{r:.1f}" fill="url(#pgv)"/>'
 
 
-def month():
-    marks = {21: "Duchenne", 28: "Lung infection", 29: "Tremor", 30: "Immune"}
-    b = _t(64, 82, "January 2027", 50, NAVY, 600, f="serif")
-    for i, d in enumerate("Mon Tue Wed Thu Fri Sat Sun".split()):
-        b += _t(64 + i * 155, 138, d, 24, "#56657a", 600)
-    for d in range(1, 32):
-        c, r = (d + 3) % 7, (d + 3) // 7
-        x, y = 64 + c * 155, 156 + r * 99
-        on = d in marks
-        b += f'<rect x="{x}" y="{y}" width="145" height="89" fill="{"#c8232c" if on else "#fff"}"/>' + _t(x + 13, y + 38, d, 33 if on else 27, "#fff" if on else "#7d8b9b", 800 if on else 500)
-        if on:
-            b += _t(x + 13, y + 73, marks[d], 19, "#fff", 600)
-    return _svg("Calendar of January 2027 with four FDA target dates marked: 21, 28, 29 and 30 January", "#dfe7ec", b)
+def _o(x, y, r, c):
+    return (f'<circle cx="{x + r * .04:.1f}" cy="{y + r * .09:.1f}" r="{r:.1f}" fill="#131a2b" opacity=".17"/><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{c}"/><circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="url(#pgd)"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * .88:.1f}" fill="none" stroke="#131a2b" stroke-opacity=".15" stroke-width="{max(1.5, r * .02):.1f}"/>')
 
 
-def cliff():
-    b = f'<line x1="80" x2="1120" y1="590" y2="590" stroke="#3a4d66" stroke-width="3"/>'
-    for i, (y, v, n) in enumerate(CLIFF):
-        x, h, hot = 100 + i * 172, v * 5.75, y == 2029
-        b += f'<rect x="{x}" y="{590 - h:.0f}" width="136" height="{h:.0f}" fill="{GOLD if hot else "#47617f"}"/>' + _t(x + 68, 590 - h - 18, f"${v:.0f}bn", 62 if hot else 36, GOLD if hot else "#fff", 800 if hot else 600, "middle") + _t(x + 68, 636, y, 30, GOLD if hot else MUT, 700 if hot else 500, "middle")
-    return _svg("Column chart of 2025 sales by year of losing US protection. 2029 is highest with 81 billion dollars", NAVY, b)
+def columns(a, fg, hi, lo):
+    rows, n = a["rows"], len(a["rows"])
+    top = max(v for _, v, _ in rows)
+    gap = 1060 / n
+    w, b = min(gap * .66, 120), ""
+    for i, (k, v, lab) in enumerate(rows):
+        x, h, hot = 70 + gap * i + (gap - w) / 2, v / top * 440, k == a.get("hot")
+        b += _v(x, 592, w, h, hi if hot else lo, "#fff" if hot else None) + _t(x + w / 2, 592 - h - 20, lab, 58 if hot else 33, fg, 900 if hot else 700, "middle") + _t(x + w / 2, 643, k, 29, fg, 800 if hot else 500, "middle")
+    return b
 
 
-ART = {"cross": cross, "prices": prices, "columns": columns, "month": month, "cliff": cliff}
+def bars(a, fg, hi, lo):
+    rows, n = a["rows"], len(a["rows"])
+    step = 560 / n
+    h, b = step * .74, ""
+    if a.get("title"):
+        b += _t(390, 54, a["title"], 25, fg, 500)
+    for i, (k, v, lab) in enumerate(rows):        # v: filled share, 0 to 1
+        y, hot = 78 + i * step, k == a.get("hot")
+        b += _t(366, y + h * .78, k, min(26, h * .95), fg, 800 if hot else 500, "end") + _h(390, y, 650, h, hi if hot else "#fff", "#5b7cf5" if a["tone"] == "cobalt" else lo, v) + _t(1062, y + h * .78, lab, min(26, h * .95), fg, 800)
+    return b
 
 
-def _deal_art():
-    k = 205 / math.sqrt(41)          # one scale for all circles, so areas compare
-    b = f'<circle cx="235" cy="338" r="205" fill="#c8232c"/>' + _t(235, 346, "$41bn", 94, "#fff", 800, "middle") + _t(235, 392, "Insmed", 34, "#fff", 600, "middle")
-    xs = [592, 832, 1072]
-    for i, (_, tgt, v) in enumerate(DEALS[1:]):
-        x, y = xs[i % 3], 176 if i < 3 else 480
-        b += f'<circle cx="{x}" cy="{y}" r="{k * math.sqrt(v):.0f}" fill="#2f5d7c"/>' + _t(x, y + 2, f"${v:.3g}bn", 41, "#fff", 700, "middle") + _t(x, y + 37, tgt, 26, "#fff", 500, "middle")
-    return _svg("Circles sized by deal value. Insmed at 41 billion dollars is far larger than six others between 10 and 12.4 billion", PALE, b)
+def slope(a, fg, hi, lo):
+    """Two or more lines between two dates, drawn as capsules. rows: (name, start, end, start label, end label)."""
+    vs = [v for r in a["rows"] for v in r[1:3]]
+    mn, mx = min(vs), max(vs)
+    Y = lambda v: 520 - (v - mn) / (mx - mn) * 340
+    x0, x1, b = 330, 830, ""
+    for name, s, e, ls, le in sorted(a["rows"], key=lambda r: r[0] == a.get("hot")):
+        hot = name == a.get("hot")
+        ys, ye, th = Y(s), Y(e), 92 if hot else 50
+        L, ang = math.hypot(x1 - x0, ye - ys), math.degrees(math.atan2(ye - ys, x1 - x0))
+        b += f'<g transform="translate({x0} {ys:.1f}) rotate({ang:.2f})">{_h(-th / 2, -th / 2, L + th, th, "#fff", hi if hot else lo)}</g>'
+        b += _t(x0 - th / 2 - 22, ys + 15, ls, 46 if hot else 40, fg, 800, "end") + _t(x1 + th / 2 + 26, ye + (6 if hot else 2), le, 66 if hot else 42, fg, 900 if hot else 700) + _t(x1 + th / 2 + 26, ye + (46 if hot else 38), name, 32 if hot else 29, fg, 600)
+    return b + _t(x0, 642, a["from"], 27, fg, 500, "middle") + _t(x1, 642, a["to"], 27, fg, 500, "middle")
 
 
-ART["bubbles"] = _deal_art
+def tablets(a, fg, hi, lo):
+    """First row is the large one. All circles share one scale, so areas compare."""
+    (n0, v0, l0), rest = a["rows"][0], a["rows"][1:7]
+    k = 196 / math.sqrt(v0)
+    b = _o(236, 338, 196, hi) + _t(236, 350, l0, 88, "#fff", 900, "middle") + _t(236, 394, n0, 34, "#fff", 600, "middle")
+    for i, (n, v, lab) in enumerate(rest):
+        x, y, r = (582, 812, 1042)[i % 3], 192 if i < 3 else 482, k * math.sqrt(v)
+        b += _o(x, y, r, "#fff") + _t(x, y + 6, lab, min(40, r * .36), INK, 800, "middle") + _t(x, y + 40, n, min(25, r * .23), INK, 500, "middle")
+    return b
+
+
+def month(a, fg, hi, lo):
+    y, m, marks = a["year"], a["month"], a["marks"]
+    weeks = calendar.monthcalendar(y, m)
+    sh = min(100, 500 / len(weeks))
+    b = f'<rect x="40" y="36" width="1120" height="603" rx="34" fill="#f6f8f9"/><rect x="40" y="36" width="1120" height="603" rx="34" fill="none" stroke="#131a2b" stroke-opacity=".12" stroke-width="2"/>' + _t(80, 104, f"{calendar.month_name[m]} {y}", 46, INK, 800)
+    for r, wk in enumerate(weeks):
+        for c, d in enumerate(wk):
+            if not d:
+                continue
+            x, yy = 132 + c * 156, 174 + r * sh
+            if d in marks:
+                b += _h(x - 66, yy - sh * .41, 132, sh * .82, hi, "#fff", .46) + _t(x - 32, yy + 12, d, 33, "#fff", 900, "middle") + _t(x + 29, yy + 6, marks[d], 15, INK, 700, "middle")
+            else:
+                b += f'<circle cx="{x}" cy="{yy:.0f}" r="{sh * .38:.0f}" fill="#e1e7eb"/><circle cx="{x}" cy="{yy + 2:.0f}" r="{sh * .33:.0f}" fill="#eef2f4"/>' + _t(x, yy + 8, d, 23, "#6b7787", 500, "middle")
+    return b
+
+
+KINDS = {"columns": columns, "bars": bars, "slope": slope, "tablets": tablets, "month": month}
+
+
+def tone(story) -> str:
+    return TONES[story["art"]["tone"]]
+
+
+def dark(story) -> bool:
+    return story["art"]["tone"] in DARK
 
 
 def art(story) -> str:
-    return ART[story["art"]]()
+    a = story["art"]
+    d = a["tone"] in DARK
+    fg = "#fff" if d else INK
+    hi = a.get("hi") or ("#ffc433" if d else RED)
+    lo = a.get("lo") or ("#8296c9" if a["tone"] == "ink" else "#fff")
+    return (f'<svg class="nart" viewBox="0 0 1200 675" role="img" aria-label="{a["label"]}" xmlns="http://www.w3.org/2000/svg"><rect width="1200" height="675" fill="{TONES[a["tone"]]}"/>{DEFS}'
+            f'{KINDS[a["kind"]](a, fg, hi, lo)}</svg>')

@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "2"
+CSS_V = "3"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -136,8 +136,10 @@ def _sid(it: dict) -> str:
 KIND_LABEL = {"earnings": "CP+ Earnings analysis", "analysis": "CP+ Analysis", "opinion": "Opinion · CompePharma View"}
 
 
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">')
+FONTS = ('<link rel="preload" href="/static/fonts/schibsted.woff2" as="font" type="font/woff2" crossorigin>'      # served from here, not from Google
+         '<style>@font-face{font-family:"Schibsted Grotesk";src:url(/static/fonts/schibsted.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}'
+         '@font-face{font-family:"Schibsted Grotesk";src:url(/static/fonts/schibsted-ext.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20AB,U+20AD-20C0}'
+         '@font-face{font-family:Newsreader;src:url(/static/fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}</style>')
 
 CSS = """
 :root{--ink:#0d1321;--mut:#5d6677;--rule:#e3e6eb;--paper:#fff;--tint:#f3f5f8;--navy:#0a1730;--brand:#0e9c8a;--red:#d7263d;
@@ -538,10 +540,8 @@ def _beatbar(active: str = "") -> str:
 
 def _mast(active: str = "") -> str:
     links = "".join(f'<a href="{u}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{_e(t)}</a>' for k, u, t in NAV)
-    t = date.today()
-    return (f'<a class="skip" href="#main">Skip to content</a><header class="mh"><div class="wrap mt"><div class="md"><span>{t.strftime("%A")} {t.day} {t.strftime("%B %Y")}</span></div>'
-            f'<a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a><div class="ma"><a href="/newsletter">Free email</a><a class="b1" href="/market-analysis">Order a report</a></div></div>'
-            f'<nav class="mn" aria-label="Main"><div class="wrap">{links}</div></nav></header>')
+    return (f'<a class="skip" href="#main">Skip to content</a><header class="bar"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
+            f'<nav aria-label="Main">{links}</nav><a class="b1" href="/market-analysis">Order a report</a></div></header>')
 
 
 def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
@@ -560,7 +560,7 @@ Responsible editor: <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.</p></div>
 <div><h2>Read and use</h2><ul>{nav}<li><a href="/newsletter">Free email</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
 <div><h2>For companies</h2><ul><li><a href="/market-analysis/top-100-drugs">Five-year outlook</a></li><li><a href="/market-analysis">Order a market analysis</a></li><li><a href="/enterprise">Enterprise</a></li><li><a href="/app">CRM and HR app</a></li><li><a href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a></li></ul></div>
 <div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/cookies">Cookies</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li></ul></div></div>
-<p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div></footer></body></html>""")
+<p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div><div class="big0" aria-hidden="true">CompePharma</div></footer></body></html>""")
 
 
 @router.get("/static/site.css", include_in_schema=False)
