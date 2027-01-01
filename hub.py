@@ -197,9 +197,18 @@ def _script(data: bool = False) -> str:
 _OFF_TOPIC = re.compile(r"tobacco|medical devices|device panel|devices panel|food advisory|cosmetic", re.I)
 
 
+# The feed sometimes knows only the company. Name the medicine where we have checked it: (date, company) -> text.
+_NAMES = {("2027-01-28", "insmed"): "Arikayce, Insmed (MAC lung infection)", ("2027-02-07", "verastem"): "Avmapki Fakzynja Co-Pack, Verastem"}
+
+
+def _named(i: dict) -> dict:
+    t = str(i.get("title") or "")
+    return {**i, "title": next((v for (d, c), v in _NAMES.items() if d == (i.get("date") or "")[:10] and t.lower().startswith(c) and len(t) < 30), t)}
+
+
 def _dates(n: int) -> list:
     t = date.today().isoformat()
-    return [i for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t
+    return [_named(i) for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t
             and not _OFF_TOPIC.search(str(i.get("title") or ""))][:n]
 
 

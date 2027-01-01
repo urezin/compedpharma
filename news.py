@@ -44,8 +44,8 @@ def _wire_html(rows) -> str:
     return "".join(f'<li><a href="{_e(i["source_url"])}" target="_blank" rel="noopener">{_e(i["title"])}</a><span>{_e(_fmt(i.get("date", "")))}, {_e(i.get("publisher"))}</span></li>' for i in rows)
 
 
-def _blister(weeks: int = 5) -> str:
-    """The next five weeks as a blister pack. Every date in the live feed is a tablet."""
+def _blister(weeks: int = 6) -> str:
+    """The next weeks as a blister pack. Every date in the live feed is a tablet."""
     t = date.today()
     start = t - timedelta(days=t.weekday())
     end = start + timedelta(days=weeks * 7)
@@ -61,7 +61,7 @@ def _blister(weeks: int = 5) -> str:
             wells += f'<a class="wl on" data-day="{k}" href="{_e(x.get("url"))}" aria-label="{d.day} {d.strftime("%B")}: {_e(x.get("title"))}"><i>{lab}</i></a>'
         else:
             wells += f'<span class="wl{" past" if d < t else ""}{" now" if d == t else ""}"><i>{lab}</i></span>'
-    rows = [(k, x) for k in sorted(by) for x in by[k]][:6]
+    rows = [(k, x) for k in sorted(by) if k < end.isoformat() for x in by[k]][:7]
     if not rows:
         return ""
     li = ""
@@ -69,7 +69,7 @@ def _blister(weeks: int = 5) -> str:
         d = date.fromisoformat(k)
         li += (f'<li data-day="{k}"><a href="{_e(x.get("url"))}"><b>{d.day} {d.strftime("%b")}</b><span>{_e(x.get("title"))}<small>{"FDA decision due" if "PDUFA" in str(x.get("label")) else "Expert meeting"}</small></span></a></li>')
     heads = "".join(f"<em>{w}</em>" for w in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
-    return f"""<section class="bl"><div class="wrap blg"><div><h2>The next five weeks at the FDA</h2><p>Each tablet is a day with a decision or a meeting that a company or the FDA has announced.</p><ol class="bll">{li}</ol><a class="b1" href="/calendar">See the full calendar</a></div>
+    return f"""<section class="bl"><div class="wrap blg"><div><h2>The next six weeks at the FDA</h2><p>Each tablet is a day with a decision or a meeting that a company or the FDA has announced.</p><ol class="bll">{li}</ol><a class="b1" href="/calendar">See the full calendar</a></div>
 <div class="foil"><div class="fh">{heads}</div><div class="wells">{wells}</div><p>From {start.day} {start.strftime("%B")} to {(end - timedelta(days=1)).day} {(end - timedelta(days=1)).strftime("%B %Y")}</p></div></div></section>"""
 
 
