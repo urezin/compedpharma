@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "10"
+CSS_V = "11"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()

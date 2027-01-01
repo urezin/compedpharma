@@ -208,3 +208,6 @@ body{color:var(--ink);background:#fff}
 @media(max-width:860px){.sttop .stfig{width:calc(100% - 36px)}}
 .hub .prose{font-size:18px!important;line-height:1.62!important}.hub .kp{border:0!important;border-left:3px solid var(--red)!important}
 .rw .pic{align-self:start}.tl h2{margin-top:6px!important}
+.pic img,.stfig img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:var(--tint)}.sttop .stfig img{max-width:760px}
+.chart{margin:26px 0 30px;border:1px solid var(--rule);background:var(--tint)}.chart svg{display:block;width:100%;height:auto}.chart figcaption{font-size:13px;color:var(--mut);padding:8px 12px;border-top:1px solid var(--rule);background:#fff}
+.figc a{color:inherit}

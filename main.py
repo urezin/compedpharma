@@ -375,7 +375,9 @@ def _startup():
 import portal as _portal  # noqa: E402
 import news as _news  # noqa: E402
 import medicines as _medicines  # noqa: E402
+import news_photos as _photos  # noqa: E402
 import stocks as _stocks  # noqa: E402
+app.include_router(_photos.router)
 app.include_router(_stocks.router)        # stock picker and company pages
 app.include_router(_medicines.router)     # a page for each medicine, and the search
 app.include_router(_news.router)     # front page, stories, RSS

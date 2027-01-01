@@ -30,7 +30,7 @@ CLIFF = [(2026, 30.6, 6), (2027, 26.7, 6), (2028, 33.1, 5), (2029, 80.9, 8), (20
 DEALS = [("Sanofi", "Insmed", 41.0), ("CVC and GBL", "Recordati", 12.4), ("Sun Pharma", "Organon", 11.75), ("Merck KGaA", "Bio-Techne", 11.3), ("AbbVie", "Apogee", 10.9), ("GSK", "Nuvalent", 10.6), ("Vertex", "Crinetics", 10.0)]
 
 STORIES = [
- dict(slug="ema-chmp-2026-new-medicines", art=dict(big="89", cap="new medicines backed by the EMA committee in 2026", tone="sky", kind="columns", hot="2026", rows=[("2025", 104, "104"), ("2026", 89, "89")],
+ dict(slug="ema-chmp-2026-new-medicines", art=dict(photo="ema", big="89", cap="new medicines backed by the EMA committee in 2026", tone="sky", kind="columns", hot="2026", rows=[("2025", 104, "104"), ("2026", 89, "89")],
            label="Positive opinions on new medicines from the EMA committee: 104 in 2025 and 89 in 2026"), date="2027-01-01", topics=["launches"],
   title="The EMA's committee backed 89 new medicines in 2026, fifteen fewer than in 2025",
   seo="EMA CHMP 2026: 89 new medicines recommended",
@@ -87,7 +87,7 @@ STORIES = [
 <p>The scenarios we published in November put Mounjaro at $28.9bn for all of 2026 in the base case. It passed that in nine months. Please read our 2026 figure for Mounjaro as out of date until we rebuild the model on full-year results.</p>
 <h2>What to watch</h2>
 <ul><li>Full-year results from both companies, due in the coming weeks.</li><li>Medicare's new price for the rival semaglutide, <a href="/news/medicare-prices-2027">in force since today</a>.</li><li>Foundayo, Lilly's obesity tablet, approved in April 2026. It sold $184m in the third quarter.</li></ul>"""),
- dict(slug="medicare-prices-2027", art=dict(big="$274", cap="a month for Ozempic under Medicare, from $959", tone="cobalt", kind="bars", hot="Ozempic", title="New price as a share of the 2024 list price", rows=[(n.split(",")[0], d / c, f"-{round((1 - d / c) * 100)}%") for n, _, c, d, _v in sorted(MFP, key=lambda r: r[3] / r[2])],
+ dict(slug="medicare-prices-2027", art=dict(photo="pen", big="$274", cap="a month for Ozempic under Medicare, from $959", tone="cobalt", kind="bars", hot="Ozempic", title="New price as a share of the 2024 list price", rows=[(n.split(",")[0], d / c, f"-{round((1 - d / c) * 100)}%") for n, _, c, d, _v in sorted(MFP, key=lambda r: r[3] / r[2])],
            label="The new Medicare price as a share of the list price for 15 medicines. Cuts run from 38 to 85 percent"), date="2027-01-01", topics=["pricing"],
   title="Medicare's new prices start today: 15 medicines, cut by 38% to 85%",
   seo="Medicare negotiated prices 2027: all 15 medicines",

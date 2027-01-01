@@ -14,7 +14,7 @@ import adsense
 import business as _b
 import hub as _h
 import news_art
-import news_pics
+import news_photos
 from news_data import STORIES, STORY, TOPICS
 from portal import BASE, EDITOR, EDITOR_URL, _e, _fmt, _page
 
@@ -99,7 +99,7 @@ def _doors() -> str:
 
 
 def _row(s) -> str:
-    return (f'<article class="rw"><a href="/news/{s["slug"]}"><div class="pic">{news_pics.pic(s)}</div><div><span class="kx">{_e(TOPICS[s["topics"][0]])}</span>'
+    return (f'<article class="rw"><a href="/news/{s["slug"]}"><div class="pic">{news_photos.img(s)}</div><div><span class="kx">{_e(TOPICS[s["topics"][0]])}</span>'
             f'<h3>{_e(s["title"])}</h3><p>{_e(s["dek"])}</p>{_when(s)}</div></a></article>')
 
 
@@ -122,7 +122,7 @@ def home():
     top = "".join(f'<li><a href="{x["u"]}"><span>{_e(x["b"])}<small>{_e(x["c"])}</small></span><b>${x["s"]:.1f}bn</b></a></li>' for x in _j.loads(_m.tablets_json(10).replace("<\\/", "</")))
     s0 = STORIES[0]
     body = f"""<main class="hub tr"><h1 class="vh">CompePharma: news and data on the business of medicines</h1><div class="wrap tg">
-<div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_pics.pic(s0)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
+<div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_photos.img(s0, True)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
 <div class="rows">{"".join(_row(s) for s in STORIES[1:8])}</div><a class="all" href="/news">All news</a>
 <section><h2 class="sh">Company results</h2><ul class="ecards">{_s.cards()}</ul><a class="all" href="/stocks">All companies and the stock picker</a></section>
 <section><h2 class="sh">Newswire</h2><p class="shn">New filings from companies and regulators. Each line opens the original document.</p><ul class="wire">{_wire_html(_wire(8)) or "<li>The newswire is being refreshed.</li>"}</ul><a class="all" href="/filings">All filings</a></section></div>
@@ -185,8 +185,8 @@ def story(slug: str):
     more = [x for x in STORIES if x["slug"] != slug][:3]
     body = f"""<main class="hub"><article><div class="sttop{" dk" if news_art.dark(s) else ""}" style="--tone:{news_art.tone(s)}"><header class="wrap sthead"><nav class="crumb" aria-label="Breadcrumb"><a href="/news">News</a> / <a href="/news/{s['topics'][0]}">{_e(TOPICS[s['topics'][0]])}</a></nav>
 <h1>{_e(s['title'])}</h1><p class="sdek">{_e(s['dek'])}</p><p class="byl">CompePharma newsroom. Published {_when(s)}. {max(2, round(words / 210))} minutes to read.</p></header>
-<figure class="stfig">{news_art.art(s)}</figure></div><p class="wrap figc">Chart: CompePharma, from the sources listed below.</p>
-<div class="wrap stcols"><div class="prose"><aside class="kp"><h2>In short</h2><ul>{"".join(f"<li>{_e(p)}</li>" for p in s['points'])}</ul></aside>{s['body']}
+<figure class="stfig">{news_photos.img(s, True)}</figure></div><p class="wrap figc">{news_photos.credit(s)}</p>
+<div class="wrap stcols"><div class="prose"><aside class="kp"><h2>In short</h2><ul>{"".join(f"<li>{_e(p)}</li>" for p in s['points'])}</ul></aside><figure class="chart">{news_art.art(s)}<figcaption>Chart: CompePharma, from the sources listed below.</figcaption></figure>{s['body']}
 {_h._resp("story")}{_h.NOT_ADVICE}{_h._sources(s['sources'])}{adsense.unit()}</div>
 <aside class="next"><h2>Work it out yourself</h2><a href="/tools/{tool['slug']}"><b>{_e(tool['q'])}</b><span>{_e(tool['name'])}</span></a>
 <h2>Understand it</h2>{"".join(f'<a href="/guides/{k}"><b>{_e(_h.GUIDE[k]["title"])}</b><span>Guide</span></a>' for k in s['rel'])}
