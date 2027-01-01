@@ -1,13 +1,8 @@
 """
-CompePharma News: the business of pharma.
+CompePharma: shared page shell, the VigiEye data feed, newsletter sign-up, archive pages, robots, sitemap and icons.
 
-A trade-news front end (deals, launches, marketing, manufacturing, pricing, legal, earnings,
-pipeline) for pharma business readers. Its stories come from VigiEye's shared news engine
-(https://vigi-eye.com/api/business-news), which collects company press releases filed with the
-SEC, novel FDA/EU approvals, recalls and health-care enforcement from official sources, and
-writes every article from scratch (/api/story). Outbound links go only to official sources.
-
-Routes: /  /news/{beat}  /story/{id}  (/enterprise, /market-analysis: business.py)  /thumb/{beat}/{seed}.svg  /robots.txt  /sitemap.xml
+The public site itself (calculators, medicines database, guides, calendar, filings) is in hub.py. Data about dates and
+official documents comes from VigiEye's shared engine (https://vigi-eye.com/api/business-news and /api/ticker).
 The CRM/HR product lives at /app.
 """
 from __future__ import annotations
@@ -24,7 +19,6 @@ from datetime import date, datetime
 from fastapi import APIRouter, HTTPException, Request
 
 import legal as _legal
-import gate as _gate
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 router = APIRouter()
@@ -53,9 +47,9 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-PQRA = {"cta_url": "https://www.pqra.gr/", "site": "https://www.pqra.gr/"}
+CSS_V = "1"
 
-_cache: dict = {"t": 0.0, "items": [], "editorial": [], "ticker": [], "insights": [], "error": None}
+_cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
 
 
@@ -74,10 +68,6 @@ EDITOR = {
                      "and compliance in Greece and Cyprus. He holds a degree in biology."),
 }
 EDITOR_URL = f"/author/{EDITOR['slug']}"
-
-
-def _byline() -> str:
-    return f'By <a href="{EDITOR_URL}" rel="author" style="color:inherit;font-weight:700">{_e(EDITOR["name"])}</a>, {_e(EDITOR["role"])}'
 
 
 def _author_ld() -> dict:
@@ -122,9 +112,7 @@ def _load(force: bool = False) -> dict:
             if items:
                 _cache["items"] = items
             try:
-                _cache["editorial"] = _get("/api/editorial?limit=6").get("items", [])
                 _cache["ticker"] = _get("/api/ticker?limit=30&region=US").get("items", [])
-                _cache["insights"] = _get("/api/cp-articles?limit=60").get("items", []) or _cache["insights"]
             except Exception:
                 pass
             _cache["t"], _cache["error"] = time.time(), None
@@ -145,93 +133,11 @@ def _sid(it: dict) -> str:
     return re.sub(r"[^a-zA-Z0-9\-]", "", it.get("id", ""))[:60]
 
 
-def _href(it: dict) -> str:
-    return f"/story/{_sid(it)}"       # every story opens on CompePharma
-
-
-def _thumb(it: dict, cls: str) -> str:
-    b = it.get("beat") if it.get("beat") in BEAT_COLOR else "industry"
-    seed = hashlib.sha1((it.get("id") or it.get("title", "")).encode()).hexdigest()[:10]
-    return f'<img class="th {cls}" loading="lazy" alt="" src="/thumb/{b}/{seed}.svg?v=2">'
-
-
-def _a(it: dict, inner: str, cls: str = "") -> str:
-    c = f' class="{cls}"' if cls else ""
-    return f'<a{c} href="{_e(_href(it))}">{inner}</a>'
-
-
-def _kind(it: dict) -> str:
-    return {"company": "Company news", "approval": "Approval", "official": "Regulator", "notice": "Regulator"}.get(it["kind"], "")
-
-
-def _label(it: dict) -> str:
-    b = it.get("beat", "industry")
-    return f'<a class="lab" style="--c:{BEAT_COLOR.get(b, "#334155")}" href="/news/{b}">{_e(BEAT_LABEL.get(b, b))}</a>'
-
-
-def _meta(it: dict) -> str:
-    pub = _e(it.get("publisher")) + (f' <span class="tk">{_e(it["ticker"])}</span>' if it.get("ticker") else "")
-    k = _kind(it)
-    return f'<div class="by">{_e(_fmt(it.get("date", "")))} · {pub}{(" · " + _e(k)) if k else ""}</div>'
-
-
-def _dek(it: dict, cls: str = "dek") -> str:
-    return f'<p class="{cls}">{_e(it.get("summary"))}</p>' if it.get("summary") else ""
-
-
-def hero(it):
-    return (f'<article class="hero">{_a(it, _thumb(it, "hw"), "hi")}<div class="hov">{_label(it)}'
-            f'<h2>{_a(it, _e(it["title"]))}</h2>{_dek(it)}{_meta(it)}</div></article>')
-
-
-def mini(it):
-    return f'<article class="mini">{_a(it, _thumb(it, "sq"))}<div>{_label(it)}<h3>{_a(it, _e(it["title"]))}</h3>{_meta(it)}</div></article>'
-
-
-def river(it):
-    return (f'<article class="river">{_a(it, _thumb(it, "rv"))}<div>{_label(it)}<h3>{_a(it, _e(it["title"]))}</h3>'
-            f'{_dek(it)}{_meta(it)}</div></article>')
-
-
-def gcard(it, big: bool = False):
-    return (f'<article class="gc{" big" if big else ""}">{_a(it, _thumb(it, "wide"))}<div class="gb">{_label(it)}'
-            f'<h3>{_a(it, _e(it["title"]))}</h3>{_dek(it) if big else ""}{_meta(it)}</div></article>')
-
-
 KIND_LABEL = {"earnings": "CP+ Earnings analysis", "analysis": "CP+ Analysis", "opinion": "Opinion · CompePharma View"}
 
 
-def _ins_thumb(a: dict, cls: str = "wide") -> str:
-    b = a.get("beat") if a.get("beat") in BEAT_COLOR else "industry"
-    seed = hashlib.sha1(a.get("slug", "").encode()).hexdigest()[:10]
-    return f'<img class="th {cls}" loading="lazy" alt="" src="/thumb/{b}/{seed}.svg?v=2">'
-
-
-def _figs(a: dict, n: int = 3) -> str:
-    f = [x for x in (a.get("figures") or []) if x.get("value")][:n]
-    return ('<div class="figs">' + "".join(f'<span><b>{_e(x["value"])}</b>{_e(x.get("label"))}</span>' for x in f) + "</div>") if f else ""
-
-
-def icard(a: dict, big: bool = False) -> str:
-    k = a.get("type", "analysis")
-    who = (f'<div class="co">{_e(a.get("company"))}{(" · " + _e(a["ticker"])) if a.get("ticker") else ""}'
-           f'{(" · " + _e(a["period"])) if a.get("period") else ""}</div>') if a.get("company") else ""
-    return (f'<article class="ic {k}{" big" if big else ""}"><a href="/insights/{_e(a["slug"])}">{_ins_thumb(a)}</a><div class="gb">'
-            f'<span class="kk {k}">{_e(KIND_LABEL.get(k, "Analysis"))}</span>{who}'
-            f'<h3><a href="/insights/{_e(a["slug"])}">{_e(a["title"])}</a></h3>'
-            f'{_figs(a) if k == "earnings" else ""}<p class="dek">{_e(a.get("dek"))}</p>'
-            f'<div class="by">{_byline()} · {_e(_fmt(a.get("date", "")))}</div></div></article>')
-
-
-def _nl_box(place: str) -> str:
-    return (f'<section class="box nlb"><h2>CompePharma Daily</h2><p>Earnings analysis, deals, launches and pricing news, '
-            f'every weekday morning. Free.</p><form method="post" action="/newsletter/subscribe" class="nlf">'
-            f'<input type="hidden" name="src" value="{_e(place)}"><input type="email" name="email" required placeholder="Work email" aria-label="Work email">'
-            f'<button class="btn" type="submit">Subscribe</button></form></section>')
-
-
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700;8..60,800&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">')
 
 CSS = """
 :root{--ink:#0d1321;--mut:#5d6677;--rule:#e3e6eb;--paper:#fff;--tint:#f3f5f8;--navy:#0a1730;--brand:#0e9c8a;--red:#d7263d;
@@ -429,378 +335,10 @@ a.hi,a.mi,.gc>a,.river>a,.mini>a,.ic>a{display:block;overflow:hidden}
 """
 
 
-def _ad_box(place: str) -> str:
-    u = f'{PQRA["cta_url"]}?utm_source=compepharma&utm_medium=house_ad&utm_campaign=pqra&utm_content={place}'
-    return (f'<aside class="box ad" aria-label="Advertisement"><span class="adt">Advertisement</span><div class="al">PQRA</div>'
-            f'<p style="font-weight:700;margin-top:6px">Regulatory, quality and pharmacovigilance consulting for the pharmaceutical industry</p>'
-            f'<ul><li>Regulatory affairs &amp; market access</li><li>Quality management &amp; audit readiness</li>'
-            f'<li>Pharmacovigilance &amp; medical information</li></ul>'
-            f'<p style="margin-top:12px"><a class="btn teal" href="{_e(u)}" target="_blank" rel="noopener sponsored">Visit pqra.gr →</a></p></aside>')
-
-
-def _ad_banner(place: str) -> str:
-    u = f'{PQRA["cta_url"]}?utm_source=compepharma&utm_medium=house_ad&utm_campaign=pqra&utm_content={place}'
-    return (f'<div class="wrap" style="margin-top:46px"><aside class="box ad banner" aria-label="Advertisement"><span class="adt">Advertisement</span>'
-            f'<div><div class="al">PQRA</div><p style="font-weight:700;font-size:18px;margin-top:4px">Regulatory, quality and pharmacovigilance support.</p>'
-            f'<p class="by">Marketing authorisations · QMS &amp; GMP/GDP audit readiness · local PV &amp; medical information</p></div>'
-            f'<a class="btn teal" href="{_e(u)}" target="_blank" rel="noopener sponsored">Visit pqra.gr →</a></aside></div>')
-
-
-def _vigieye_box() -> str:
-    return (f'<section class="box ve"><h2>Regulatory &amp; safety</h2><p>PRAC signals, EMA and FDA guidance, recalls, PDUFA dates and EU '
-            f'approvals: our sister site VigiEye covers the regulatory side every day.</p>'
-            f'<p style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn teal" href="{VIGIEYE}/?utm_source=compepharma">Open VigiEye</a>'
-            f'<a class="btn ghost" style="color:#fff;border-color:#fff" href="{VIGIEYE}/newsletter?utm_source=compepharma">Daily email</a></p></section>')
-
-
-def _coming_up(c: dict) -> str:
-    items = c.get("ticker") or []
-    if not items:
-        return ""
-    rows = "".join(f'<div class="cu"><b>{_e(_fmt(i["date"])[:6])}</b><div><a href="{_e(i["url"])}">{_e(i["title"])}</a>'
-                   f'<div class="by" style="margin-top:2px">{_e(i["label"])}</div></div></div>' for i in items[:7])
-    return f'<section class="box"><h2>Coming up: FDA dates</h2>{rows}</section>'
-
-
-def _most(c: dict, exclude: set | None = None) -> str:
-    ex = exclude or set()
-    top = [i for i in sorted(c["items"][:80], key=_score, reverse=True) if i["id"] not in ex][:6]
-    if not top:
-        return ""
-    return '<section class="box"><h2>Most read</h2><ol class="most">' + "".join(f'<li>{_a(i, _e(i["title"]))}</li>' for i in top) + "</ol></section>"
-
-
-def _side(c: dict, place: str, exclude: set | None = None, ad: bool = True) -> str:
-    return f'<aside><div class="stick">{_ad_box(place) if ad else ""}{_nl_box(place)}{_most(c, exclude)}{_coming_up(c)}{_vigieye_box()}</div></aside>'
-
-
 # short labels so every section fits on one line of the section bar
 NAV_LABEL = {"deals": "Deals", "financing": "Financing", "launches": "Launches", "marketing": "Marketing",
              "manufacturing": "Manufacturing", "pricing": "Pricing", "legal": "Legal", "earnings": "Earnings",
              "pipeline": "Pipeline", "industry": "Industry"}
-
-
-def _beatbar(active: str = "") -> str:
-    links = [f'<a class="{"on" if active == "home" else ""}" href="/">Home</a>',
-             f'<a class="{"on" if active == "insights" else ""}" style="--c:#d7263d" href="/insights">Insights</a>']
-    links += [f'<a class="{"on" if active == k else ""}" style="--c:{c}" href="/news/{k}">{_e(NAV_LABEL.get(k, v))}</a>'
-              for k, v, c in BEATS]
-    return f'<nav class="beats" aria-label="Sections"><div class="wrap">{"".join(links)}</div></nav>'
-
-
-def _ticker(c: dict) -> str:
-    items = (c.get("ticker") or [])[:12]
-    if not items:
-        return ""
-    parts = "".join(f'<a href="{_e(i["url"])}"><b>{_e(_fmt(i["date"])[:6])}</b>{_e(i["label"])}: {_e(i["title"])}</a>' for i in items)
-    return f'<div class="tick"><div class="wrap"><span class="tl">Coming up</span><div class="tr"><div class="tm">{parts}{parts}</div></div></div></div>'
-
-
-def _mast() -> str:
-    return (f'<header class="mast"><div class="wrap"><div class="ml"><a href="/market-analysis">Market analysis</a><a href="/enterprise">Enterprise solutions</a></div><div class="mc"><a href="/" class="logo">Compe<b>Pharma</b></a>'
-            f'<div class="tag">The business of pharma</div></div>'
-            f'<div class="cta"><a class="btn" href="/reader/login">Sign in</a></div></div></header>')
-
-
-def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
-          robots: str | None = None) -> HTMLResponse:
-    can = canonical or (BASE + path)
-    lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld or []))
-    beats_li = "".join(f'<li><a href="/news/{k}">{_e(v)}</a></li>' for k, v, _ in BEATS)
-    return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{_e(title)}</title><meta name="description" content="{_e(desc)}"><link rel="canonical" href="{_e(can)}">{f'<meta name="robots" content="{_e(robots)}">' if robots else ""}
-<meta property="og:type" content="website"><meta property="og:site_name" content="CompePharma"><meta property="og:title" content="{_e(title)}">
-<meta property="og:description" content="{_e(desc)}"><meta property="og:url" content="{_e(can)}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#000000"><link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2">{FONTS}<style>{CSS}</style>{lds}</head><body>
-<div class="util"><div class="wrap"><span class="d">{_e(date.today().strftime("%A %d %B %Y"))}</span>
-<span><a href="/reader/login">Sign in / Subscribe</a><a href="/newsletter">Free daily email</a><a href="/market-analysis">Market analysis</a><a href="/enterprise">Enterprise solutions</a><a class="vx" href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a><a href="/app"><span class="vx">CompePharma </span>CRM &amp; HR →</a></span></div></div>
-{_mast()}{body}
-<footer><div class="wrap"><div class="fg"><div><div class="logo">Compe<b style="color:#2dd4bf">Pharma</b></div>
-<p style="margin-top:10px;max-width:420px">Pharma business news and analysis from company filings with the SEC and official FDA, EMA and
-European Commission records, drafted with AI assistance. Editor: <a href="{EDITOR_URL}" style="color:#fff">{_e(EDITOR["name"])}</a>. Not investment advice.</p></div>
-<div><h4>Sections</h4><ul>{beats_li}</ul></div>
-<div><h4>Regulatory</h4><ul><li><a href="{VIGIEYE}/">VigiEye news</a></li><li><a href="{VIGIEYE}/pdufa">PDUFA calendar</a></li>
-<li><a href="{VIGIEYE}/approvals">Approvals</a></li><li><a href="{VIGIEYE}/safety">Safety</a></li><li><a href="{VIGIEYE}/newsletter">Daily email</a></li></ul></div>
-<div><h4>Company</h4><ul><li><a href="/newsletter">Daily email</a></li><li><a href="/enterprise">Enterprise solutions</a></li><li><a href="/market-analysis">5-year market analysis</a></li><li><a href="/app">CRM &amp; HR app</a></li><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy &amp; cookies</a></li><li><a href="#" onclick="window.cpConsentOpen&&cpConsentOpen();return false">Cookie settings</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></div></div>
-<div class="fine">© {date.today().year} CompePharma, published by PQRA, Marousi, Athens. Every story is original reporting by CompePharma; outbound links go only to official
-sources (regulators and SEC filings).<br>{_legal.FOOTER_NOTE}</div></div></footer></body></html>""")
-
-
-def _score(it: dict) -> float:
-    s = float(it.get("score") or 0)
-    s += 3 if it["kind"] in ("company", "approval") else 0
-    s += 2 if it.get("summary") else 0
-    s += 1.5 if it.get("beat") in ("deals", "launches", "pricing", "manufacturing", "legal") else 0
-    return s
-
-
-
-def _spark(vals: list, w: int = 120, h: int = 34, col: str = "#e4322b") -> str:
-    m = max(vals) or 1
-    step = w / max(1, len(vals) - 1)
-    pts = " ".join(f"{k * step:.1f},{h - 3 - (v / m) * (h - 8):.1f}" for k, v in enumerate(vals))
-    return (f'<svg class="spk" viewBox="0 0 {w} {h}" preserveAspectRatio="none" aria-hidden="true">'
-            f'<polygon points="0,{h} {pts} {w},{h}" fill="{col}" fill-opacity=".16"/>'
-            f'<polyline points="{pts}" fill="none" stroke="{col}" stroke-width="2.2" stroke-linejoin="round"/></svg>')
-
-
-def _daily(items: list, pred, days: int = 14) -> list:
-    from datetime import timedelta
-    today = date.today()
-    keys = [(today - timedelta(days=d)).isoformat() for d in range(days - 1, -1, -1)]
-    cnt = {k: 0 for k in keys}
-    for i in items:
-        d = (i.get("date") or "")[:10]
-        if d in cnt and pred(i):
-            cnt[d] += 1
-    return [cnt[k] for k in keys]
-
-
-def _numbers(c: dict) -> str:
-    """'By the numbers': live counts computed from the stories on the site, with 14-day sparklines."""
-    items = c["items"]
-    from datetime import timedelta
-    wk = (date.today() - timedelta(days=7)).isoformat()
-    tiles = [("All stories", lambda i: True, "#ffffff"), ("Deals & M&A", lambda i: i.get("beat") == "deals", BEAT_COLOR["deals"]),
-             ("Approvals & launches", lambda i: i.get("beat") == "launches", "#38bdf8"),
-             ("Manufacturing & supply", lambda i: i.get("beat") == "manufacturing", "#f59e0b"),
-             ("Pricing & policy", lambda i: i.get("beat") == "pricing", "#34d399"),
-             ("Legal", lambda i: i.get("beat") == "legal", "#cbd5e1")]
-    cells = []
-    for lab, pred, colr in tiles:
-        series = _daily(items, pred)
-        n7 = sum(1 for i in items if (i.get("date") or "") >= wk and pred(i))
-        prev = sum(series[:7])
-        cur = sum(series[7:])
-        delta = cur - prev
-        arrow = (f'<em class="up">▲ {delta}</em>' if delta > 0 else f'<em class="dn">▼ {abs(delta)}</em>' if delta < 0 else '<em>— 0</em>')
-        cells.append(f'<div class="nt"><span>{_e(lab)}</span><b>{n7}</b><small>last 7 days {arrow} vs prior week</small>{_spark(series, col=colr)}</div>')
-    # coverage by section, 30 days
-    wk30 = (date.today() - timedelta(days=30)).isoformat()
-    by = {}
-    for i in items:
-        if (i.get("date") or "") >= wk30:
-            by[i.get("beat", "industry")] = by.get(i.get("beat", "industry"), 0) + 1
-    top = sorted(by.items(), key=lambda x: -x[1])[:8]
-    mx = max([v for _, v in top] or [1])
-    bars = "".join(f'<a class="cb" href="/news/{_e(k)}"><span>{_e(BEAT_LABEL.get(k, k))}</span><i style="width:{max(4, v / mx * 100):.0f}%;--c:{BEAT_COLOR.get(k, "#64748b")}"></i><b>{v}</b></a>'
-                   for k, v in top)
-    # most-covered companies
-    co = {}
-    for i in items:
-        if (i.get("date") or "") >= wk30 and i.get("kind") == "company" and i.get("publisher"):
-            key = (i.get("publisher"), i.get("ticker") or "")
-            co[key] = co.get(key, 0) + 1
-    tc = sorted(co.items(), key=lambda x: -x[1])[:6]
-    cos = "".join(f'<li><span>{_e(p)}</span>{f"<code>{_e(t)}</code>" if t else ""}<b>{n}</b></li>' for (p, t), n in tc)
-    if tc and tc[0][1] >= 2:
-        right = f'<h4>Most-covered companies · 30 days</h4><ol class="cos">{cos}</ol>'
-    else:
-        up = (c.get("ticker") or [])[:6]
-        right = ('<h4>Coming up · FDA decision dates</h4><ol class="cos up">' + "".join(
-            f'<li><span><a href="{_e(i["url"])}">{_e(i["title"])}</a></span><code>{_e(_fmt(i["date"])[:6])}</code></li>' for i in up) + '</ol>') if up else ""
-    return (f'<section class="nums"><div class="wrap"><div class="hd"><span>By the numbers</span><em class="live">● Live from today\'s coverage</em></div>'
-            f'<div class="ntg">{"".join(cells)}</div><div class="nrow"><div class="nbox"><h4>Coverage by section · 30 days</h4>{bars}</div>'
-            f'<div class="nbox">{right}</div></div></div></section>')
-
-
-def _trending(c: dict) -> str:
-    from datetime import timedelta
-    since = (date.today() - timedelta(days=10)).isoformat()
-    co = {}
-    for i in c["items"]:
-        if (i.get("date") or "") >= since and i.get("publisher") and i.get("kind") == "company":
-            co[i["publisher"]] = co.get(i["publisher"], 0) + 1
-    top = [k for k, _ in sorted(co.items(), key=lambda x: -x[1])[:9]]
-    if not top:
-        return ""
-    chips = "".join(f'<span class="chip">{_e(t)}</span>' for t in top)
-    return f'<div class="trend"><div class="wrap"><b>Trending</b>{chips}</div></div>'
-
-
-def _tick(i: dict) -> str:
-    return f' <code>{_e(i["ticker"])}</code>' if i.get("ticker") else ""
-
-
-def _deal_tracker(c: dict) -> str:
-    rows = [i for i in c["items"] if i.get("beat") == "deals"][:8]
-    if len(rows) < 3:
-        return ""
-    tr = "".join(f'<tr><td class="dt">{_e(_fmt(i.get("date", ""))[:6])}</td><td><b>{_e(i.get("publisher"))}</b>'
-                 f'{_tick(i)}</td>'
-                 f'<td>{_a(i, _e(i["title"]))}</td></tr>' for i in rows)
-    return (f'<section class="box dtr"><h2>Deal tracker</h2><table>{tr}</table>'
-            f'<p style="margin-top:10px"><a class="more" href="/news/deals">All deals →</a></p></section>')
-
-
-def _module(k: str, items: list, used: set) -> str:
-    rs = [i for i in items if i.get("beat") == k and i["id"] not in used][:4]
-    if len(rs) < 2:
-        return ""
-    used.update(i["id"] for i in rs)
-    lead, rest = rs[0], rs[1:]
-    lis = "".join(f'<li>{_a(i, _e(i["title"]))}<span>{_e(_fmt(i.get("date", ""))[:6])}</span></li>' for i in rest)
-    return (f'<section class="mod" style="--c:{BEAT_COLOR[k]}"><div class="mh"><a href="/news/{k}">{_e(BEAT_LABEL[k])}</a><a class="more" href="/news/{k}">More →</a></div>'
-            f'{_a(lead, _thumb(lead, "wide"), "mi")}<h3>{_a(lead, _e(lead["title"]))}</h3>{_dek(lead)}<ul>{lis}</ul></section>')
-
-
-@router.get("/", response_class=HTMLResponse, include_in_schema=False)
-def home():
-    c = _load()
-    items = c["items"]
-    if not items:
-        body = f'{_beatbar("home")}<main class="wrap"><p class="note" style="padding:40px 0">The news desk is warming up. Refresh in a minute.</p></main>'
-        return _page("CompePharma: the business of pharma", "Pharma business news.", "/", body)
-    ranked = sorted(items[:120], key=_score, reverse=True)
-    ld_ = ranked[0]
-    tops = [i for i in ranked[1:] if i.get("beat") != ld_.get("beat")][:5] or ranked[1:6]
-    used = {ld_["id"]} | {i["id"] for i in tops}
-    # STAT-style section modules get first call on the remaining stories
-    mods = "".join(_module(k, items, used) for k in ("deals", "launches", "pricing", "manufacturing", "marketing", "legal", "pipeline", "earnings"))
-    riv = [i for i in items if i["id"] not in used][:34]
-    used |= {i["id"] for i in riv}
-
-    def band(k, alt):
-        rs = [i for i in items if i.get("beat") == k and i["id"] not in used][:4]
-        if len(rs) < 2:
-            return ""
-        used.update(i["id"] for i in rs)
-        cards = gcard(rs[0], True) + "".join(gcard(i) for i in rs[1:])
-        return (f'<section class="band{" alt" if alt else ""}"><div class="wrap"><div class="hd" style="--c:{BEAT_COLOR[k]}">'
-                f'<span style="color:{BEAT_COLOR[k]}">{_e(BEAT_LABEL[k])}</span><a href="/news/{k}">More {_e(BEAT_LABEL[k])} →</a></div>'
-                f'<div class="bg">{cards}</div></div></section>')
-    ed = c.get("editorial") or []
-    ed_html = ""
-    if ed:
-        ed_html = ('<section class="dark"><div class="wrap"><div class="hd"><span>Regulatory analysis from VigiEye</span>'
-                   f'<a href="{VIGIEYE}/analysis" style="color:#9fb0c9">All analysis →</a></div><div class="eds">'
-                   + "".join(f'<article class="ed"><div class="k">{_e("Opinion" if a.get("type") == "opinion" else "Analysis")}</div>'
-                             f'<h3><a href="{_e(a["url"])}">{_e(a["title"])}</a></h3><p>{_e(a.get("dek") or "")}</p>'
-                             f'<div class="by" style="color:#7f8ea8">{_e(_fmt(a.get("date", "")))}</div></article>' for a in ed[:4])
-                   + "</div></div></section>")
-    ins = c.get("insights") or []
-    earn = [a for a in ins if a.get("type") == "earnings"][:6]
-    anal = [a for a in ins if a.get("type") == "analysis"][:8]
-    opin = [a for a in ins if a.get("type") == "opinion"][:3]
-    earn_html = (f'<section class="band earn"><div class="wrap"><div class="hd" style="--c:var(--red)"><span style="color:var(--red)">Earnings analysis</span>'
-                 f'<a href="/insights?type=earnings">All earnings analysis →</a></div><div class="ig e3">'
-                 f'{icard(earn[0], True)}{"".join(icard(a) for a in earn[1:3])}</div>'
-                 + (f'<div class="ig" style="margin-top:26px">{"".join(icard(a) for a in earn[3:6])}</div>' if len(earn) > 3 else "")
-                 + '</div></section>') if earn else ""
-    op_html = (f'<section class="band"><div class="wrap"><div class="hd" style="--c:#4338ca"><span style="color:#4338ca">Opinion · CompePharma View</span>'
-               f'<a href="/insights?type=opinion">All opinion →</a></div><div class="opn">'
-               + "".join(f'<article class="op"><span class="kk">CompePharma View</span><h3><a href="/insights/{_e(a["slug"])}">{_e(a["title"])}</a></h3>'
-                         f'<p>{_e(a.get("dek"))}</p><div class="by">{_e(_fmt(a.get("date", "")))}</div></article>' for a in opin)
-               + '</div></div></section>') if opin else ""
-    an_html = (f'<section class="band alt"><div class="wrap"><div class="hd" style="--c:var(--brand)"><span style="color:var(--brand)">Insights &amp; analysis</span>'
-               f'<a href="/insights?type=analysis">All analysis →</a></div><div class="ig">{"".join(icard(a) for a in anal[:4])}</div>'
-               + (f'<div class="ig" style="margin-top:26px">{"".join(icard(a) for a in anal[4:8])}</div>' if len(anal) > 4 else "")
-               + '</div></section>') if anal else ""
-    mods_html = (f'<section class="band"><div class="wrap"><div class="hd"><span>Sections</span></div><div class="mods">{mods}</div></div></section>') if mods else ""
-    bands, bands2 = mods_html, ""
-    body = f"""{_beatbar("home")}{_trending(c)}{_ticker(c)}<main>
-<div class="wrap"><div class="front"><div>{hero(ld_)}<div class="hstrip">{"".join(mini(i) for i in riv[19:23])}</div></div>
-<div class="sec2">{"".join(gcard(i) for i in tops[:2])}{_most(c, used)}</div>
-<div class="latest"><div class="hd"><span>Latest</span></div>{"".join(f'<div class="lt"><span>{_e(_fmt(i.get("date", ""))[:6])}</span>{_label(i)}<h4>{_a(i, _e(i["title"]))}</h4></div>' for i in sorted(tops[2:] + riv[:7], key=lambda x: x.get("date", ""), reverse=True)[:8])}</div></div>
-</div>{_numbers(c)}{earn_html}{op_html}<div class="wrap">
-<div class="cols"><div><div class="hd"><span>More top stories</span></div>{"".join(river(i) for i in riv[7:19])}</div><aside><div class="stick">{_deal_tracker(c)}{_ad_box("home")}{_nl_box("home")}{_coming_up(c)}{_vigieye_box()}</div></aside></div></div>
-{an_html}{bands}{ed_html}{_ad_banner("home-banner")}{bands2}
-<div class="wrap"><div class="cols"><div><div class="hd"><span>More news</span></div>{"".join(river(i) for i in riv[23:])}</div><div></div></div></div></main>"""
-    ld = [{"@context": "https://schema.org", "@type": "NewsMediaOrganization", "name": "CompePharma", "url": BASE + "/"}]
-    return _page("CompePharma: pharma business news, deals, launches, pricing & manufacturing",
-                 "Daily pharma business news: deals and M&A, approvals and launches, marketing, manufacturing and supply, "
-                 "pricing policy, legal and earnings.", "/", body, ld=ld)
-
-
-@router.get("/news/{beat}", response_class=HTMLResponse, include_in_schema=False)
-def beat_page(beat: str, page: int = 1):
-    if beat not in BEAT_LABEL:
-        raise HTTPException(404)
-    c = _load()
-    rows = [i for i in c["items"] if i.get("beat") == beat]
-    page = max(1, page)
-    per = 30
-    shown = rows[(page - 1) * per: page * per]
-    lead_html = ""
-    if page == 1 and shown:
-        best = sorted(shown[:15], key=_score, reverse=True)[0]
-        shown = [i for i in shown if i is not best]
-        lead_html = f'<div style="margin:6px 0 10px">{hero(best)}</div>'
-    pager = '<div class="pager">' + (f'<a href="/news/{beat}?page={page - 1}">← Newer</a>' if page > 1 else "") + \
-            (f'<a href="/news/{beat}?page={page + 1}">Older →</a>' if len(rows) > page * per else "") + "</div>"
-    body = f"""{_beatbar(beat)}{_ticker(c)}<div class="shead" style="--c:{BEAT_COLOR[beat]}"><div class="wrap"><h1>{_e(BEAT_LABEL[beat])}</h1>
-<p>{_e(BEAT_BLURB[beat])}</p></div></div><main class="wrap">
-<div class="cols" style="margin-top:28px"><div>{lead_html}{"".join(river(i) for i in shown) or '<p class="note">No stories in this section right now.</p>'}{pager}</div>{_side(c, beat)}</div></main>"""
-    return _page(f"{BEAT_LABEL[beat]}: pharma industry news | CompePharma", BEAT_BLURB[beat], f"/news/{beat}" + (f"?page={page}" if page > 1 else ""), body)
-
-
-_STORY: dict = {}
-
-
-def _story_data(it: dict) -> dict:
-    """The full article for one item, written by the shared editorial engine (cached 30 min)."""
-    sid = it.get("id", "")
-    k, _, nid = sid.partition("-")
-    if k not in ("c", "o", "n") or not nid:
-        return {}
-    hit = _STORY.get(sid)
-    if hit and time.time() - hit[0] < 1800:
-        return hit[1]
-    try:
-        d = _get(f"/api/story/{k}/{nid}?edition=cp", timeout=15)
-    except Exception:
-        d = hit[1] if hit else {}
-    _STORY[sid] = (time.time(), d)
-    if len(_STORY) > 800:
-        for key in sorted(_STORY, key=lambda x: _STORY[x][0])[:200]:
-            _STORY.pop(key, None)
-    return d
-
-
-@router.get("/story/{sid}", response_class=HTMLResponse, include_in_schema=False)
-def story(sid: str, request: Request):
-    c = _load()
-    it = next((i for i in c["items"] if _sid(i) == sid), None)
-    if not it:
-        raise HTTPException(404)
-    st = _story_data(it)
-    title = st.get("headline") or it["title"]
-    body_p = st.get("body") or []
-    dek = st.get("dek") or ("" if body_p else it.get("summary") or st.get("summary") or "")
-    src = st.get("source_url") or it.get("source_url")      # official sources only (filtered upstream)
-    src_label = "Company's press release (SEC filing)" if it["kind"] == "company" else "Official record"
-    take = st.get("takeaways") or []
-    take_html = (f'<div class="take"><h2>Why it matters</h2><ul>{"".join(f"<li>{_e(t)}</li>" for t in take)}</ul></div>') if take else ""
-    _rest = ('<div class="body">' + "".join(f"<p>{_e(p)}</p>" for p in body_p[1:]) + "</div>" if body_p[1:] else "") + take_html
-    paras_gated = _gate.gated(request, '<div class="body">' + "".join(f"<p>{_e(p)}</p>" for p in body_p[:1]) + "</div>", _rest, source="story")
-    rel = [i for i in c["items"] if i.get("beat") == it.get("beat") and i["id"] != it["id"]][:6]
-    from urllib.parse import quote
-    share = BASE + f"/story/{sid}"
-    color = BEAT_COLOR.get(it.get("beat"), "#334155")
-    body = f"""{_beatbar(it.get("beat"))}<main class="wrap"><div class="cols" style="margin-top:26px"><article class="art" style="--c:{color}">
-{_label(it)}<h1>{_e(title)}</h1>{f'<p class="dek">{_e(dek)}</p>' if dek else ""}<div class="by">{_byline()}</div>{_meta(it)}
-<div class="share"><a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(share)}" target="_blank" rel="noopener">Share on LinkedIn</a>
-<a href="mailto:?subject={quote(title)}&body={quote(share)}">Email</a></div>
-<div style="margin:20px 0 26px">{_thumb(it, "wide")}</div>
-{paras_gated}
-{f'<p><a class="btn teal" href="{_e(src)}" target="_blank" rel="noopener">{_e(src_label)}: {_e(it.get("publisher"))} ↗</a></p>' if src else ""}
-<p class="note">{"Drafted with AI assistance from the company's filing; claims are the company's." if it["kind"] == "company" else "Drafted with AI assistance from the official record."}
-Edited by <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>. Check the source before acting. Not investment advice.</p>
-<section style="margin-top:40px"><div class="hd" style="--c:{color}"><span>More {_e(BEAT_LABEL.get(it.get("beat"), ""))}</span><a href="/news/{_e(it.get("beat"))}">All →</a></div>
-<div class="bg" style="grid-template-columns:repeat(3,minmax(0,1fr))">{"".join(gcard(i) for i in rel)}</div></section>
-</article>{_side(c, "story", {it["id"]})}</div></main>"""
-    ld = [{"@context": "https://schema.org", "@type": "NewsArticle", "headline": title[:110], "datePublished": it.get("date"),
-           "description": (dek or (body_p[0] if body_p else ""))[:300], "isBasedOn": src,
-           "image": [f"{BASE}/thumb/{it.get('beat', 'industry')}/{hashlib.sha1(it['id'].encode()).hexdigest()[:10]}.svg"],
-           "author": _author_ld(), "publisher": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}]
-    # CompePharma's own business write-up is an original article and canonical to itself; until it exists the
-    # page shows VigiEye's text, so it points search engines at VigiEye's copy to avoid a duplicate.
-    own = st.get("edition") == "cp"
-    if len(body_p) > 1 or take:
-        ld = [_gate.ld(ld[0])]
-    # Short news write-ups stay readable but out of the index: only the /insights/ analysis is meant for search.
-    return _page(f"{title[:90]} | CompePharma", (dek or title)[:155], f"/story/{sid}", body,
-                 canonical=None if own else (it.get("vigieye_url") or None), ld=ld, robots="noindex,follow")
 
 
 _GLYPH = {
@@ -832,86 +370,8 @@ def _cp_article(slug: str) -> dict | None:
     return a
 
 
-@router.get("/insights", response_class=HTMLResponse, include_in_schema=False)
-def insights(type: str = ""):
-    c = _load()
-    ins = [a for a in c.get("insights") or [] if not type or a.get("type") == type]
-    tabs = "".join(f'<a class="btn {"" if (type == k) else "ghost"}" style="padding:8px 14px" href="/insights{("?type=" + k) if k else ""}">{_e(v)}</a>'
-                   for k, v in (("", "All"), ("earnings", "Earnings analysis"), ("analysis", "Analysis"), ("opinion", "Opinion")))
-    grid = "".join(icard(a, i == 0) for i, a in enumerate(ins[:60])) or '<p class="note">The first pieces are being written.</p>'
-    body = f"""{_beatbar("insights")}<div class="shead" style="--c:#d7263d"><div class="wrap"><h1>Insights &amp; opinion</h1>
-<p>Earnings analysis of drugmakers' quarterly results, in-depth business analysis and the CompePharma View, ten new pieces every day.</p>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">{tabs}</div></div></div>
-<main class="wrap"><div class="cols" style="margin-top:28px"><div class="ig" style="grid-template-columns:repeat(2,minmax(0,1fr))">{grid}</div>{_side(c, "insights")}</div></main>"""
-    return _page("Pharma earnings analysis, insights & opinion | CompePharma",
-                 "Earnings analysis of pharma quarterly results, business analysis and opinion from CompePharma.", "/insights", body)
-
-
-@router.get("/insights/{slug}", response_class=HTMLResponse, include_in_schema=False)
-def insight(slug: str, request: Request):
-    if not re.match(r"^[a-z0-9\-]{5,120}$", slug):
-        raise HTTPException(404)
-    c = _load()
-    a = _cp_article(slug)
-    if not a:
-        raise HTTPException(404)
-    if a.get("dupe_of") and a["dupe_of"] != slug and re.match(r"^[a-z0-9\-]{5,120}$", a["dupe_of"]):
-        return RedirectResponse(f"/insights/{a['dupe_of']}", status_code=301)   # repeat analysis: send to the first one
-    k = a.get("type", "analysis")
-    color = "#d7263d" if k == "earnings" else ("#4338ca" if k == "opinion" else BEAT_COLOR.get(a.get("beat"), "#0e9c8a"))
-    figs = "".join(f'<div><b>{_e(f.get("value"))}</b><span>{_e(f.get("label"))}</span></div>' for f in a.get("figures") or [])
-    _secs = [f'<h2 class="sh">{_e(x.get("heading"))}</h2>' + "".join(f"<p>{_e(p)}</p>" for p in x.get("paragraphs") or [])
-             for x in a.get("sections") or []]
-    take = a.get("takeaways") or []
-    _take_html = ('<div class="take"><h2>' + ("What to watch" if k == "earnings" else "What leaders should do") + "</h2><ul>"
-                  + "".join(f"<li>{_e(t)}</li>" for t in take) + "</ul></div>") if take else ""
-    secs_gated = _gate.gated(request, '<div class="body">' + "".join(_secs[:1]) + "</div>",
-                             ('<div class="body">' + "".join(_secs[1:]) + "</div>" if _secs[1:] else "") + _take_html, source="insight")
-    srcs = "".join((f'<li><a href="{_e(x["url"])}" target="_blank" rel="noopener" style="color:var(--brand);font-weight:700">{_e(x.get("title"))}</a>'
-                    if x.get("url") else f'<li>{_e(x.get("title"))}') + f' <span class="by">{_e(x.get("publisher"))} · {_e(_fmt(x.get("date", "")))}</span></li>'
-                   for x in a.get("sources") or [])
-    who = (f'<div class="co" style="font-size:14px">{_e(a.get("company"))}{(" · " + _e(a["ticker"])) if a.get("ticker") else ""}'
-           f'{(" · " + _e(a["period"])) if a.get("period") else ""}</div>') if a.get("company") else ""
-    more = [x for x in c.get("insights") or [] if x.get("slug") != slug and x.get("type") == k][:3]
-    from urllib.parse import quote
-    share = BASE + f"/insights/{slug}"
-    body = f"""{_beatbar("insights")}<main class="wrap"><div class="cols" style="margin-top:26px"><article class="art" style="--c:{color}">
-<span class="kk {k}">{_e(KIND_LABEL.get(k, "Analysis"))}</span>{who}<h1>{_e(a["title"])}</h1><p class="dek">{_e(a.get("dek"))}</p>
-<div class="by">{_byline()} · {_e(_fmt(a.get("date", "")))}</div>
-<div class="share"><a href="https://www.linkedin.com/sharing/share-offsite/?url={quote(share)}" target="_blank" rel="noopener">Share on LinkedIn</a>
-<a href="mailto:?subject={quote(a["title"])}&body={quote(share)}">Email</a></div>
-{f'<div class="statp">{figs}</div>' if figs else f'<div style="margin:20px 0 6px">{_ins_thumb(a)}</div>'}
-{secs_gated}
-{f'<h2 class="sh" style="font-size:18px">Sources</h2><ul class="srcs">{srcs}</ul>' if srcs else ""}
-<p class="note">Drafted with AI assistance (model {_e(a.get("model"))}) strictly from the official material listed, and published under the editorial
-responsibility of <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.
-{"Earnings analysis is based on the company's results release filed with the SEC, not on the earnings call. " if k == "earnings" else ""}It can contain errors; check the sources. Not investment advice.</p>
-{f'<section style="margin-top:36px"><div class="hd" style="--c:{color}"><span>More {_e(KIND_LABEL.get(k, ""))}</span><a href="/insights?type={k}">All →</a></div><div class="ig" style="grid-template-columns:repeat(3,minmax(0,1fr))">{"".join(icard(x) for x in more)}</div></section>' if more else ""}
-</article>{_side(c, "insight")}</div></main>"""
-    ld = [{"@context": "https://schema.org", "@type": "OpinionNewsArticle" if k == "opinion" else "AnalysisNewsArticle",
-           "headline": a["title"][:110], "description": a.get("dek", ""), "datePublished": a.get("date"),
-           "author": _author_ld(),
-           "publisher": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}]
-    if len(_secs) > 1 or take:
-        ld = [_gate.ld(ld[0])]
-    return _page(f"{a['title'][:90]} | CompePharma {KIND_LABEL.get(k, '')}", (a.get("dek") or a["title"])[:155], f"/insights/{slug}", body, ld=ld)
-
-
-@router.get("/newsletter", response_class=HTMLResponse, include_in_schema=False)
-def newsletter(ok: str = ""):
-    c = _load()
-    msg = {"1": "You're in. CompePharma Daily arrives every weekday morning.", "0": "That didn't work. Check the address and try again."}.get(ok, "")
-    body = f"""{_beatbar("")}<div class="shead" style="--c:#0e9c8a"><div class="wrap"><h1>CompePharma Daily</h1>
-<p>The business of pharma in your inbox every weekday morning: earnings analysis, deals, launches, pricing, manufacturing and the CompePharma View. Free.</p></div></div>
-<main class="wrap"><div class="cols" style="margin-top:28px"><div style="max-width:620px">{f'<p class="box" style="font-weight:700">{_e(msg)}</p>' if msg else ""}
-{_nl_box("newsletter-page")}<ul style="margin:10px 0 0 18px;line-height:1.9"><li>Earnings analysis of drugmakers' quarterly results</li>
-<li>Top deals, launches and pricing stories</li><li>The CompePharma View opinion column</li><li>Upcoming FDA dates</li></ul></div>{_side(c, "newsletter")}</div></main>"""
-    return _page("CompePharma Daily: the pharma business newsletter", "Free daily pharma business newsletter.", "/newsletter", body)
-
-
 @router.post("/newsletter/subscribe", include_in_schema=False)
 async def newsletter_subscribe(request: Request):
-    from fastapi.responses import RedirectResponse
     form = await request.form()
     email = (form.get("email") or "").strip()
     ok = "1" if _subscribe(email, form.get("src") or "site") else "0"
@@ -1043,63 +503,16 @@ def indexnow_key():
 
 @router.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 def robots():
-    return (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nSitemap: {BASE}/sitemap.xml\n"
-            f"Sitemap: {BASE}/news-sitemap.xml\n")
+    return (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nDisallow: /reader/\nSitemap: {BASE}/sitemap.xml\n")
 
 
 @router.get("/news-sitemap.xml", include_in_schema=False)
 def news_sitemap():
-    from datetime import timedelta
-    since = (date.today() - timedelta(days=2)).isoformat()
-    arts = [a for a in (_load().get("insights") or []) if (a.get("date") or "") >= since]
-    body = "".join(f"<url><loc>{_e(BASE)}/insights/{_e(a['slug'])}</loc><news:news><news:publication><news:name>CompePharma</news:name>"
-                   f"<news:language>en</news:language></news:publication><news:publication_date>{_e(a.get('date'))}</news:publication_date>"
-                   f"<news:title>{_e(a['title'])}</news:title></news:news></url>" for a in arts)
+    """The site no longer publishes news; the address stays so that search engines read an empty list."""
+    body = ""
     return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
                     f'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">{body}</urlset>', media_type="application/xml")
 
-
-@router.get("/sitemap.xml", include_in_schema=False)
-def sitemap():
-    """Index pages and the /insights/ analysis only; /story/ pages are noindex. lastmod is the real publish date."""
-    c = _load()
-    ins = [a for a in (c.get("insights") or [])[:200] if a.get("slug")]
-    items = c.get("items") or []
-    newest = max([str(x.get("date") or "") for x in ins + items] or [""])
-    beat_new = {k: max([str(i.get("date") or "") for i in items if i.get("beat") == k] or [""]) for k, _, _ in BEATS}
-    rows = [("/", newest), ("/insights", max([str(a.get("date") or "") for a in ins] or [""]))]
-    rows += [(f"/news/{k}", beat_new[k]) for k, _, _ in BEATS]
-    rows += [(u, "") for u in ("/newsletter", "/enterprise", "/market-analysis", "/market-analysis/top-100-drugs", "/about",
-                               "/contact", "/editorial-policy", EDITOR_URL, "/privacy", "/cookies", "/terms", "/disclaimer")]
-    rows += [(f"/insights/{a['slug']}", str(a.get("date") or "")) for a in ins]
-
-    def lm(d: str) -> str:
-        return f"<lastmod>{_e(d[:10])}</lastmod>" if re.match(r"^\d{4}-\d{2}-\d{2}", d or "") else ""
-    body = "".join(f"<url><loc>{_e(BASE + u)}</loc>{lm(d)}</url>" for u, d in rows)
-    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>',
-                    media_type="application/xml")
-
-
-@router.get("/author/{slug}", response_class=HTMLResponse, include_in_schema=False)
-def author(slug: str):
-    if slug != EDITOR["slug"]:
-        raise HTTPException(404)
-    c = _load()
-    ins = (c.get("insights") or [])[:24]
-    grid = "".join(icard(a) for a in ins) or '<p class="note">No articles yet.</p>'
-    body = f"""{_beatbar("")}<div class="shead" style="--c:#e4322b"><div class="wrap"><span class="kk">{_e(EDITOR["role"])}</span>
-<h1>{_e(EDITOR["name"])}</h1><p style="max-width:760px">{_e(EDITOR["bio"])}</p></div></div>
-<main class="wrap"><div class="cols" style="margin-top:28px"><div>
-<div class="box" style="margin-bottom:22px"><h2 style="margin:0 0 8px;font-size:20px">How CompePharma articles are made</h2>
-<p style="margin:0">Articles are drafted with the help of AI language models strictly from official sources: company filings with the SEC and
-records of the FDA, EMA and European Commission. {_e(EDITOR["name"])} sets the editorial rules, chooses what is published and is responsible
-for corrections. Read the <a href="/editorial-policy">editorial policy</a> or <a href="/contact">contact the editor</a>.</p></div>
-<div class="hd" style="--c:#e4322b"><span>Latest analysis</span><a href="/insights">All →</a></div>
-<div class="ig" style="grid-template-columns:repeat(2,minmax(0,1fr))">{grid}</div></div>{_side(c, "insights")}</div></main>"""
-    ld = [{"@context": "https://schema.org", "@type": "ProfilePage",
-           "mainEntity": {**_author_ld(), "description": EDITOR["bio"],
-                          "worksFor": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}}]
-    return _page(f"{EDITOR['name']}, {EDITOR['role']} | CompePharma", EDITOR["bio"][:155], EDITOR_URL, body, ld=ld)
 
 # ---- public ticker feed (same contract as VigiEye's /api/ticker) ----------------------------
 # Lets partner sites (pqra.gr etc.) show CompePharma's "Coming up" FDA dates in their own tickers.
@@ -1120,3 +533,89 @@ def api_ticker(limit: int = 20, region: str = ""):
     items.sort(key=lambda x: x["date"])
     return JSONResponse({"items": items[:limit], "home": BASE + "/"},
                         headers={"Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=300"})
+
+
+# ---- page shell ----------------------------------------------------------------------------------------
+NAV = [("tools", "/tools", "Calculators"), ("data", "/data/best-selling-drugs", "Best-selling medicines"), ("guides", "/guides", "Guides"),
+       ("calendar", "/calendar", "FDA dates"), ("filings", "/filings", "Official filings")]
+
+
+def _beatbar(active: str = "") -> str:
+    return ""          # the section bar of the former news site; kept so that older page modules still import
+
+
+def _mast(active: str = "") -> str:
+    links = "".join(f'<a href="{u}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{_e(t)}</a>' for k, u, t in NAV)
+    return (f'<a class="skip" href="#main">Skip to content</a><header class="hx"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
+            f'<nav aria-label="Main">{links}</nav></div></header>')
+
+
+def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
+          robots: str | None = None, active: str = "") -> HTMLResponse:
+    can = canonical or (BASE + path)
+    lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<" + chr(92) + "/")}</script>' for x in (ld or []))
+    nav = "".join(f'<li><a href="{u}">{_e(t)}</a></li>' for _, u, t in NAV)
+    return HTMLResponse(f"""<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{_e(title)}</title><meta name="description" content="{_e(desc)}"><link rel="canonical" href="{_e(can)}">{f'<meta name="robots" content="{_e(robots)}">' if robots else ""}
+<meta property="og:type" content="website"><meta property="og:site_name" content="CompePharma"><meta property="og:title" content="{_e(title)}">
+<meta property="og:description" content="{_e(desc)}"><meta property="og:url" content="{_e(can)}"><meta property="og:image" content="{BASE}/icon-512.png"><meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#ffffff"><link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2">{FONTS}<style>{CSS}</style><link rel="stylesheet" href="/static/site.css?v={CSS_V}">{lds}</head><body>
+{_mast(active)}<div id="main">{body}</div>
+<footer class="fx"><div class="wrap"><div class="fc"><div class="fa"><div class="lg0">Compe<b>Pharma</b></div><p>Calculators, data and guides on the business of pharma. Published by PQRA, Marousi, Athens.
+Responsible editor: <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.</p></div>
+<div><h2>Use</h2><ul>{nav}<li><a href="/newsletter">Free email</a></li></ul></div>
+<div><h2>For companies</h2><ul><li><a href="/market-analysis/top-100-drugs">Five-year outlook</a></li><li><a href="/market-analysis">Order a market analysis</a></li><li><a href="/enterprise">Enterprise</a></li><li><a href="/app">CRM and HR app</a></li><li><a href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a></li></ul></div>
+<div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/cookies">Cookies</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li></ul></div></div>
+<p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div></footer></body></html>""")
+
+
+@router.get("/static/site.css", include_in_schema=False)
+def site_css():
+    from fastapi.responses import FileResponse
+    return FileResponse(os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "site.css"), media_type="text/css",
+                        headers={"Cache-Control": "public, max-age=604800"})
+
+
+@router.get("/insights/{slug}", response_class=HTMLResponse, include_in_schema=False)
+def insight(slug: str, request: Request):
+    """Archive of the former daily analysis. Still opens from older emails; not listed, not indexed, no ads."""
+    if not re.match(r"^[a-z0-9\-]{5,120}$", slug):
+        raise HTTPException(404)
+    a = _cp_article(slug)
+    if not a:
+        raise HTTPException(404)
+    secs = "".join(f'<h2>{_e(x.get("heading"))}</h2>' + "".join(f"<p>{_e(p)}</p>" for p in x.get("paragraphs") or []) for x in a.get("sections") or [])
+    srcs = "".join((f'<li><a href="{_e(x["url"])}" target="_blank" rel="noopener">{_e(x.get("title"))}</a>' if str(x.get("url") or "").startswith("http") else f'<li>{_e(x.get("title"))}')
+                   + f' ({_e(x.get("publisher"))}, {_e(_fmt(x.get("date", "")))})</li>' for x in a.get("sources") or [])
+    body = f"""<main class="hub"><div class="wrap head"><h1>{_e(a["title"])}</h1><p class="meta">{_e(_fmt(a.get("date", "")))}. From our archive.</p></div><div class="wrap"><article class="prose">
+<p class="arch">We no longer publish daily articles of this kind. This one was drafted with AI from the documents listed below and has not been updated. Our current work is in the <a href="/guides">guides</a> and <a href="/tools">calculators</a>.</p>
+<p class="lead">{_e(a.get("dek"))}</p>{secs}{f'<section class="srcbox"><h2>Sources</h2><ol>{srcs}</ol></section>' if srcs else ""}<p class="na">Not investment advice.</p></article></div></main>"""
+    return _page(f"{a['title'][:90]} | CompePharma archive", (a.get("dek") or a["title"])[:155], f"/insights/{slug}", body, robots="noindex,follow")
+
+
+@router.get("/newsletter", response_class=HTMLResponse, include_in_schema=False)
+def newsletter(ok: str = ""):
+    msg = {"1": "You are on the list. The next email arrives on a weekday morning.", "0": "That did not work. Check the address and try again."}.get(ok, "")
+    body = f"""<main class="hub"><div class="wrap head"><h1>The CompePharma email</h1><p>One free email on weekday mornings: the next FDA dates, new official filings with a link to each document, and one guide.</p></div>
+<div class="wrap"><div class="prose">{f'<p class="arch" role="status">{_e(msg)}</p>' if msg else ""}<form method="post" action="/newsletter/subscribe" class="nlx"><input type="hidden" name="src" value="newsletter-page"><input type="email" name="email" required placeholder="Your email" aria-label="Your email"><button class="b1" type="submit">Sign up</button></form>
+<p>Every email has a link to unsubscribe. We use your address for this email only. See the <a href="/privacy">privacy policy</a>.</p></div></div></main>"""
+    return _page("Free pharma email: FDA dates and official filings | CompePharma", "A free weekday email with coming FDA dates, new official filings and one guide to the business of pharma.", "/newsletter", body)
+
+
+@router.get("/author/{slug}", response_class=HTMLResponse, include_in_schema=False)
+def author(slug: str):
+    if slug != EDITOR["slug"]:
+        raise HTTPException(404)
+    body = f"""<main class="hub"><div class="wrap head"><h1>{_e(EDITOR["name"])}</h1><p>Responsible editor of CompePharma</p></div><div class="wrap"><article class="prose"><p class="lead">{_e(EDITOR["bio"])}</p>
+<h2>What he is responsible for</h2><p>He sets the editorial rules, decides what the site publishes and answers for corrections. Texts are drafted with the help of AI language models from official sources. The <a href="/editorial-policy">editorial policy</a> explains how.</p>
+<h2>Where to start</h2><ul><li><a href="/data/best-selling-drugs">The 100 best-selling medicines</a></li><li><a href="/guides">All guides</a></li><li><a href="/tools">All calculators</a></li></ul><p><a href="/contact">Write to the editor</a></p></article></div></main>"""
+    ld = [{"@context": "https://schema.org", "@type": "ProfilePage", "mainEntity": {**_author_ld(), "description": EDITOR["bio"],
+           "worksFor": {"@type": "Organization", "name": "CompePharma", "url": BASE + "/"}}}]
+    return _page(f"{EDITOR['name']}, responsible editor | CompePharma", EDITOR["bio"][:155], EDITOR_URL, body, ld=ld)
+
+
+@router.get("/sitemap.xml", include_in_schema=False)
+def sitemap():
+    import hub
+    body = "".join(f"<url><loc>{_e(BASE + u)}</loc></url>" for u in hub.SITEMAP)
+    return Response(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>', media_type="application/xml")

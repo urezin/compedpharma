@@ -14,11 +14,11 @@ from fastapi import APIRouter
 from fastapi.responses import FileResponse as _FileResponse, HTMLResponse
 from pathlib import Path as _Path
 
-UPDATED = "16 November 2026"
+UPDATED = "1 January 2027"
 OPERATOR = "PQRA, the regulatory, quality and pharmacovigilance consultancy of Dimitrios Gkikas"
 CITY = "Marousi, Athens, Greece"
 EMAIL = "info@pqra.gr"
-PHONE = "+30 21 0444 1982"
+PHONE = "+30 210 996 7585"
 # Provider identification required by P.D. 131/2003 art. 4 (Greek e-commerce rules)
 LEGAL_NAME = "Dimitrios Gkikas (trading as PQRA)"
 ADDRESS = "Leof. Kifisias 44, 151 25 Marousi, Athens, Greece"
@@ -56,19 +56,25 @@ def bodies(s: dict) -> dict[str, tuple[str, str, str]]:
 
     about = f"""<h1>About {_e(n)}</h1><div class="upd">{_e(s['domain'])}</div>
 <p>{_e(s['what'])}</p>
-<p>{_e(n)} is written for {_e(s['audience'])}. Every story starts from a primary record (a regulator's website, an official
-journal, or a company filing with the US Securities and Exchange Commission), and every story links back to that record so
-readers can check it.</p>
+<p>{_e(n)} is written for {_e(s['audience'])}.</p>
+<h2>What you find here</h2>
+<ul><li><b><a href="/tools">Calculators</a></b> that answer one question each and explain the rule behind the answer.</li>
+<li><b><a href="/data/best-selling-drugs">The 100 best-selling medicines</a></b>, with 2025 sales, the document each figure comes from, and scenarios to 2031.</li>
+<li><b><a href="/guides">Guides</a></b> with worked examples, sources and the date of the last check.</li>
+<li><b><a href="/calendar">FDA dates</a></b> and <b><a href="/filings">official filings</a></b>, linked to the original records.</li></ul>
+<h2>What changed in January 2027</h2>
+<p>Until the end of 2026 {_e(n)} was a news site with many short articles a day, drafted with AI from press releases. We stopped
+that. Readers can open the original documents themselves, and we add more by explaining how the business works.</p>
 <h2>Who publishes {_e(n)}</h2>
 <p>{_e(n)} is published by {_e(OPERATOR)}, based in {_e(CITY)}. PQRA has worked in pharmaceutical regulatory affairs,
 quality and pharmacovigilance for clients in Greece and Cyprus, and that experience decides what the site covers and how
 it explains it.</p>
 <p>Our sister site <a href="{_e(sister_u)}">{_e(sister_n)}</a> covers the {_e(s['sister_scope'])}.</p>
 <h2>How the site is funded</h2>
-<p>Headlines and the opening of every story are free. Full articles need a reader subscription ($4.99 a month, one
-subscription for both VigiEye and CompePharma). The site is also funded by advertising (Google AdSense), by its other paid products, and by clearly
-labelled house advertisements for PQRA's consulting services. Advertisers have no influence on what we cover.</p>
-<h2>How stories are written</h2>
+<p>Everything on the pages listed above is free, without an account. The site is funded by advertising (Google AdSense), by paid
+market analyses and software for companies, and it is published by a consultancy that wants to be known for good work.
+Advertisers have no influence on what we write, and ads appear only on pages with content of our own.</p>
+<h2>How we work</h2>
 <p>See our <a href="/editorial-policy">editorial policy</a> for our sources, our use of AI tools and how to ask for a correction.</p>
 {contact}"""
 
@@ -84,24 +90,26 @@ the story, with a note on the page when the change is material.</li>
 
     editorial = f"""<h1>Editorial policy</h1><div class="upd">Last updated {UPDATED}</div>
 <h2>Sources</h2>
-<p>{_e(n)} reports from primary records only: medicines regulators (EMA, FDA, MHRA and the national competent
-authorities), the European Commission and official journals, courts and enforcement agencies, and company filings with
-the SEC. Each story names and links its source. We do not rewrite other publications' articles and we do not link to trade
-press.</p>
+<p>We work from primary records wherever they exist: laws and official journals, medicines regulators (FDA, EMA and national
+authorities), company reports and filings with the US Securities and Exchange Commission. Each guide and calculator lists its
+sources. Where we rely on a study or a secondary source, we name it. We do not rewrite other publications' articles.</p>
 <h2>Use of AI tools</h2>
-<p>We use AI language models (Anthropic's Claude) to read the source documents and draft the stories, analyses and opinion
-pieces in our own words, following written instructions on accuracy, attribution and tone. Figures, dates and names come
-from the source record that the story links to. The editorial process, its rules and the choice of what we publish are the
-responsibility of the publisher, {_e(OPERATOR)}.</p>
-<h2>Analysis and opinion</h2>
-<p>Pieces labelled <i>Analysis</i> explain a development and its context. Pieces labelled <i>Opinion</i> or
-<i>View</i> state the site's argued view. Neither is investment, medical or legal advice.</p>
+<p>We use AI language models (Anthropic's Claude) to draft texts, to check them against the sources and to write code. Facts,
+figures and dates are compared with the listed source, and worked examples are recalculated. Each page shows the date of the
+last check. AI can still make mistakes, which is why every source is linked. The publisher, {_e(OPERATOR)}, is responsible for
+what appears here.</p>
+<h2>Examples, estimates and opinions</h2>
+<p>Companies in worked examples are invented, and the text says so. Estimates, such as sales after 2025 or the year in which
+protection ends, are marked as ours, with the method. We do not give investment recommendations.</p>
+<h2>Keeping pages up to date</h2>
+<p>When a rule changes, we change the page and its date. We would rather have thirty pages that are right than a thousand that
+were right once.</p>
 <h2>Corrections</h2>
 <p>If something is wrong, write to <a href="mailto:{EMAIL}">{EMAIL}</a> with the page address. We check against the
 official source and correct promptly.</p>
 <h2>Independence and conflicts of interest</h2>
 <p>{_e(n)} and PQRA have the same owner, and PQRA's services are promoted in labelled house advertisements. Companies do not
-pay for coverage, and we do not publish sponsored stories.</p>"""
+pay to be mentioned, and we do not publish sponsored articles.</p>"""
 
     privacy = f"""<h1>Privacy &amp; cookie policy</h1><div class="upd">Last updated {UPDATED}</div>
 <p>This policy explains what personal data {_e(n)} ({_e(s['domain'])}) collects, why, and your rights under the EU
@@ -228,9 +236,9 @@ Editorial responsibility: Dimitrios Gkikas</div>
 
     return {
         "/disclaimer": (f"Legal disclaimer | {n}", f"Legal disclaimer, limitation of liability and publisher information for {s['domain']}.", disclaimer),
-        "/about": (f"About {n}", f"Who publishes {n}, how it is funded and how its stories are written.", about),
+        "/about": (f"About {n}", f"Who publishes {n}, what you find here and how it is funded.", about),
         "/contact": (f"Contact {n}", f"Contact {n} for corrections, news, advertising, enterprise plans or privacy requests.", contact_html),
-        "/editorial-policy": (f"Editorial policy | {n}", f"{n}'s sources, use of AI tools, corrections and independence.", editorial),
+        "/editorial-policy": (f"Editorial policy | {n}", f"{n}'s sources, use of AI tools, estimates, corrections and independence.", editorial),
         "/privacy": (f"Privacy & cookie policy | {n}", f"How {n} handles personal data, cookies and advertising.", privacy),
         "/terms": (f"Terms of use | {n}", f"Terms of use for {s['domain']}.", terms),
     }

@@ -8,9 +8,9 @@ so no page template has to be edited. Private areas (the logged-in app, admin, A
 ads never appear inside the product. Which ad formats show, and where, is set in the AdSense
 account (Ads > By site > Auto ads), not here.
 
-Consent: the AdSense loader is NOT in the page. A small banner asks first; adsbygoogle.js is loaded only after
-the visitor clicks Accept (choice kept 6 months in the cp_consent cookie, reopened from "Cookie settings").
-Google's AdSense crawlers (Mediapartners-Google, AdsBot-Google) get the loader directly so site review can see it.
+Consent: Google's own certified consent message (AdSense > Privacy & messaging > European regulations, published for this
+site) asks visitors in the EEA, the UK and Switzerland. It is delivered by the ad script itself, so the script loads
+without a banner of our own in front of it. Every visitor and every crawler gets the same page.
 
 Turn it off without a deploy by setting ADSENSE_CLIENT to an empty string; change account the same way.
 """
@@ -22,41 +22,11 @@ ADSENSE_CLIENT = os.environ.get("ADSENSE_CLIENT", "ca-pub-4782116626518435").str
 
 
 _LOADER = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={c}"
-_AD_CRAWLERS = (b"mediapartners-google", b"adsbot-google", b"google-adwords")
 
-_BANNER = """<style>#cpc{position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483000;max-width:760px;margin:0 auto;
-background:#fff;color:#0f172a;border:1px solid #cbd5e1;border-top:4px solid #e4322b;border-radius:6px;
-box-shadow:0 14px 44px rgba(0,0,0,.25);padding:16px 18px;font:14.5px/1.5 Inter,system-ui,sans-serif;display:none}
-#cpc p{margin:0 0 12px}#cpc a{color:#e4322b;font-weight:700}#cpc .b{display:flex;gap:10px;flex-wrap:wrap}
-#cpc button{flex:1;min-width:140px;padding:10px 14px;border-radius:4px;font:800 14px Inter,system-ui,sans-serif;cursor:pointer;border:1.5px solid #0f172a}
-#cpc .y{background:#0f172a;color:#fff}#cpc .n{background:#fff;color:#0f172a}</style>
-<div id="cpc" role="dialog" aria-live="polite" aria-label="Cookie consent"><p><b>Cookies and ads.</b> We would like to use
-advertising cookies from Google AdSense to keep CompePharma free. Ads only load if you accept. Strictly necessary cookies are always on.
-See our <a href="/cookies">cookie policy</a> and <a href="/privacy">privacy policy</a>.</p>
-<div class="b"><button class="n" type="button" onclick="cpConsentSet('denied')">Reject</button>
-<button class="y" type="button" onclick="cpConsentSet('granted')">Accept</button></div></div>
-<script>(function(){var K='cp_consent',SRC='__SRC__';
-function get(){var m=document.cookie.match(/(?:^|; )cp_consent=([^;]*)/);return m?m[1]:'';}
-function load(){if(document.getElementById('cp-ads'))return;var s=document.createElement('script');s.id='cp-ads';s.async=true;
-s.src=SRC;s.crossOrigin='anonymous';document.head.appendChild(s);}
-function box(v){var b=document.getElementById('cpc');if(b)b.style.display=v?'block':'none';}
-window.cpConsentSet=function(v){document.cookie=K+'='+v+';path=/;max-age=15552000;SameSite=Lax'+(location.protocol==='https:'?';Secure':'');
-box(false);if(v==='granted')load();else if(document.getElementById('cp-ads'))location.reload();};
-window.cpConsentOpen=function(){box(true);};
-function init(){var v=get();if(v==='granted')load();else if(v!=='denied')box(true);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();})();</script>"""
-
-
-def _snippet(crawler: bool = False) -> bytes:
-    c = ADSENSE_CLIENT
-    meta = f'<meta name="google-adsense-account" content="{c}">'
-    if crawler:
-        return (meta + f'<script async src="{_LOADER.format(c=c)}" crossorigin="anonymous"></script>').encode()
-    return meta.encode()
-
-
-def _banner() -> bytes:
-    return _BANNER.replace("__SRC__", _LOADER.format(c=ADSENSE_CLIENT)).encode()
+def _snippet(ads: bool) -> bytes:
+    """Account tag on every public page; the ad script only on pages with enough content of our own."""
+    meta = f'<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">'
+    return (meta + (f'<script async src="{_LOADER.format(c=ADSENSE_CLIENT)}" crossorigin="anonymous"></script>' if ads else "")).encode()
 
 
 def _ads_txt() -> bytes:
@@ -65,8 +35,9 @@ def _ads_txt() -> bytes:
 
 
 class AdSenseMiddleware:
-    def __init__(self, app, exclude: tuple[str, ...] = ()):
+    def __init__(self, app, exclude: tuple[str, ...] = (), allowed=None):
         self.app = app
+        self.allowed = allowed or (lambda path: True)
         self.exclude = tuple(exclude)
 
     async def __call__(self, scope, receive, send):
@@ -84,8 +55,6 @@ class AdSenseMiddleware:
         if any(path == p or path.startswith(p.rstrip("/") + "/") for p in self.exclude):
             return await self.app(scope, receive, send)
 
-        ua = dict(scope.get("headers") or []).get(b"user-agent", b"").lower()
-        crawler = any(b in ua for b in _AD_CRAWLERS)
         start: dict | None = None
         chunks: list[bytes] = []
         is_html = False
@@ -109,11 +78,7 @@ class AdSenseMiddleware:
             if b"google-adsense-account" not in body:
                 i = body.lower().find(b"</head>")
                 if i != -1:
-                    body = body[:i] + _snippet(crawler) + body[i:]
-                if not crawler:
-                    j = body.lower().rfind(b"</body>")
-                    if j != -1:
-                        body = body[:j] + _banner() + body[j:]
+                    body = body[:i] + _snippet(self.allowed(path)) + body[i:]
             headers = [(k, v) for k, v in (start.get("headers") or []) if k.lower() != b"content-length"]
             headers.append((b"content-length", str(len(body)).encode()))
             await send({**start, "headers": headers})

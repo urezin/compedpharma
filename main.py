@@ -339,7 +339,8 @@ def _set_cookie(resp, acc: Account):
 app = FastAPI(title=APP_NAME)
 from adsense import AdSenseMiddleware
 # Google AdSense on the news portal only (never inside the CRM/HR app, admin or APIs); serves /ads.txt
-app.add_middleware(AdSenseMiddleware, exclude=("/app", "/api", "/admin", "/login", "/account"))
+import hub as _hub  # noqa: E402
+app.add_middleware(AdSenseMiddleware, exclude=("/app", "/api", "/admin", "/login", "/account", "/reader"), allowed=_hub.ads_allowed)
 _STATIC = os.path.dirname(__file__)
 
 
@@ -372,15 +373,16 @@ def _startup():
 
 # Public news portal (the business of pharma) is the homepage; the CRM/HR app lives at /app.
 import portal as _portal  # noqa: E402
+app.include_router(_hub.router)      # calculators, data, guides, calendar, filings
 app.include_router(_portal.router)
 import legal as _legal  # noqa: E402
 import gate as _gate_mod  # noqa: E402
 app.include_router(_gate_mod.router)   # reader paywall ($4.99/month, accounts live on VigiEye)
 app.include_router(_legal.make_router(
     {"name": "CompePharma", "domain": "compepharma.com",
-     "what": "CompePharma is a daily news and analysis service on the business of pharma: deals and M&A, financing, "
-             "approvals and launches, manufacturing and supply, pricing policy, legal disputes and quarterly earnings.",
-     "audience": "business development, commercial, finance, market-access and strategy professionals in pharma and biotech",
+     "what": "CompePharma is a free reference site on the business of pharma: calculators, a database of the 100 best-selling "
+             "medicines with a source for each figure, and guides to deals, prices, patents, exclusivity and FDA dates.",
+     "audience": "people who work in pharma and biotech, or invest in it, or study it",
      "sister": ("VigiEye", "https://vigi-eye.com/"), "sister_scope": "regulatory side: approvals, pharmacovigilance, quality, guidelines and the PDUFA calendar",
      "accounts": True, "payments": True},
     lambda t, d, p, b: _portal._page(f"{t} | CompePharma" if "CompePharma" not in t else t, d, p, b)))

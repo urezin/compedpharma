@@ -150,7 +150,7 @@ def enterprise(sent: str = ""):
     body = f"""<style>{CSS}</style>{_beatbar("")}
 <section class="bz-hero"><div class="wrap"><div class="k">CompePharma Enterprise</div>
 <h1>Market intelligence and business tools for pharma and biotech companies</h1>
-<p class="sub">The newsroom covers the business of pharma every day. For companies, CompePharma adds 5-year market analyses on any
+<p class="sub">For companies, CompePharma offers 5-year market analyses on any
 product, and the CRM, HR, recruiting and document tools commercial teams run on.</p>
 <div class="row"><a class="btn" href="#talk">Talk to us</a><a class="btn ghost" href="/market-analysis">5-year market analysis</a></div></div></section>
 
