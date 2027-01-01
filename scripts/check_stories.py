@@ -35,7 +35,11 @@ if [s["date"] for s in n.STORIES] != sorted((s["date"] for s in n.STORIES), reve
 if len(n.STORIES) > 1 and n.STORIES[0]["art"]["tone"] == n.STORIES[1]["art"]["tone"]:
     bad.append("the two newest stories have the same colour")
 c = TestClient(main.app)
-for u in ["/", "/news", "/feed.xml", "/news-sitemap.xml"] + [f"/news/{s['slug']}" for s in n.STORIES]:
+import stocks  # noqa: E402
+for k, e in stocks.EARNINGS.items():
+    if k not in stocks.BY_KEY or e["guide"] not in ("Raised", "Kept", "Cut") or re.search("[\u2013\u2014]", str(e)):
+        bad.append(f"results of {k}: unknown company, forecast word or a dash")
+for u in ["/", "/news", "/stocks", "/feed.xml", "/news-sitemap.xml"] + stocks.ANALYSED + [f"/news/{s['slug']}" for s in n.STORIES]:
     r = c.get(u)
     if r.status_code != 200:
         bad.append(f"{u} answers {r.status_code}")

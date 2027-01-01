@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from urllib.parse import quote_plus
 import unicodedata
 
 from fastapi import APIRouter, HTTPException
@@ -50,6 +51,12 @@ def _news(x) -> list:
     return [s for s in STORIES if re.search(r"\b" + re.escape(name(x)) + r"\b", s["title"] + s["dek"] + s["body"])]
 
 
+def _owners(x) -> str:
+    import stocks
+    cs = [stocks.BY_KEY[p] for p in x["company"].split(" / ") if p in stocks.BY_KEY]
+    return ('<h2>Who sells it</h2><ul class="ml">' + "".join(f'<li><a href="/stocks/{c["slug"]}"><b>{_e(c["name"])}</b><span>{c["tick"]}, results and other medicines</span><em></em></a></li>' for c in cs) + "</ul>") if cs else ""
+
+
 def _rows(xs) -> str:
     return "".join(f'<li><a href="/medicines/{slug(y)}"><b>{_e(name(y))}</b><span>{_e(y["company"])}</span><em>${y["s2025"]:.1f}bn</em></a></li>' for y in xs)
 
@@ -78,13 +85,13 @@ def medicine(key: str):
 <div class="wrap medg"><div><h2>Sales by year</h2><p class="wn">Billions of US dollars. Red is what the company reported. White is our base scenario, an estimate.</p><div class="medc">{chart}</div>
 {f'<p class="medn"><b>Behind the scenario:</b> {_e(_plain(x["note"]))}.</p>' if x.get("note") else ""}<p class="medn">{f'<a href="{_e(x["src"])}" target="_blank" rel="noopener">Open the company document</a> for the 2025 figure. ' if str(x.get("src") or "").startswith("http") else ""}<a href="/market-analysis/top-100-drugs#method">How we make the scenarios</a>.</p>
 {f'<h2>News about {_e(n)}</h2><ul class="gs">' + "".join(f'<li><a href="/news/{s["slug"]}"><b>{_e(s["title"])}</b><span>{_e(s["dek"])}</span></a></li>' for s in st) + "</ul>" if st else ""}</div>
-<aside><div class="ord"><h2>Need the full picture?</h2><p>A five-year report on {_e(n)}: sales in three cases, competitors, patents, price and access. PDF and Excel.</p><p><b>{_b.PRICE_STANDARD}</b>, ready in {_b.DELIVERY_STANDARD}</p><a class="b1" href="/market-analysis?product={_e(n)}#order">Order this report</a></div>
-<h2>Same area</h2><ul class="ml">{_rows(same)}</ul>{f'<h2>Same company</h2><ul class="ml">{_rows(co)}</ul>' if co else ""}<p><a class="all" href="/tools/loss-of-exclusivity-calculator">What happens after the patent?</a></p></aside></div></main>"""
+<aside><div class="ord"><h2>Need the full picture?</h2><p>A five-year report on {_e(n)}: sales in three cases, competitors, patents, price and access. PDF and Excel.</p><p><b>{_b.PRICE_STANDARD}</b>, ready in {_b.DELIVERY_STANDARD}</p><a class="b1" href="/market-analysis?product={quote_plus(n)}#order">Order this report</a></div>
+{_owners(x)}<h2>Same area</h2><ul class="ml">{_rows(same)}</ul>{f'<h2>Same company</h2><ul class="ml">{_rows(co)}</ul>' if co else ""}<p><a class="all" href="/tools/loss-of-exclusivity-calculator">What happens after the patent?</a></p></aside></div></main>"""
     return _page(_h._t(f"{n}: sales, patent and forecast"), f"{n} from {x['company']}: 2025 sales, scenarios to 2031 and when US protection ends.", f"/medicines/{key}", body, active="data", robots="noindex,follow")
 
 
 # ---- search ------------------------------------------------------------------------------------------
-ORDER = ["Medicine", "News", "Calculator", "Guide", "Company", "FDA date", "Page"]
+ORDER = ["Stock", "Medicine", "News", "Calculator", "Guide", "Company", "FDA date", "Page"]
 
 
 def index() -> list[dict]:
@@ -94,11 +101,13 @@ def index() -> list[dict]:
         for c in x["company"].split(" / "):
             cos[c] = cos.get(c, 0) + 1
     o += [dict(k="Company", t=c, s=f"{v} of the 100 best-selling medicines", u=f"{_h.DATA_PATH}?company={c.replace('&', '%26').replace(' ', '+')}", x="") for c, v in cos.items()]
+    import stocks
+    o = [dict(k="Stock", t=f"{c['name']} ({c['tick']})", s="Results, medicines and patents", u=f"/stocks/{c['slug']}", x=c["key"]) for c in stocks.COS] + o
     o += [dict(k="News", t=s["title"], s=TOPICS[s["topics"][0]], u=f"/news/{s['slug']}", x=s["dek"]) for s in STORIES]
     o += [dict(k="Calculator", t=t["q"], s=t["name"], u=f"/tools/{t['slug']}", x=t["desc"]) for t in _h.TOOLS]
     o += [dict(k="Guide", t=g["title"], s=g["short"], u=f"/guides/{g['slug']}", x=g["desc"]) for g in _h.GUIDE.values()]
     o += [dict(k="FDA date", t=str(i.get("title")), s=_h._fmt(i["date"]), u="/calendar", x="pdufa decision") for i in _h._dates(40)]
-    o += [dict(k="Page", t=t, s=s, u=u, x=x) for t, s, u, x in (("Order a market report", f"from {_b.PRICE_STANDARD}", "/market-analysis", "buy price analysis forecast"), ("FDA calendar", "Coming decisions", "/calendar", "pdufa dates approval"), ("Newswire", "Official filings", "/filings", "sec recall"),
+    o += [dict(k="Page", t=t, s=s, u=u, x=x) for t, s, u, x in (("Stock picker", "Rank drugmakers your way", "/stocks", "shares invest ranking screener"), ("Order a market report", f"from {_b.PRICE_STANDARD}", "/market-analysis", "buy price analysis forecast"), ("FDA calendar", "Coming decisions", "/calendar", "pdufa dates approval"), ("Newswire", "Official filings", "/filings", "sec recall"),
                                                                ("Free email", "Every weekday morning", "/newsletter", "newsletter subscribe"), ("Contact", "Write to us", "/contact", "email phone correction"), ("CRM and HR app", "Software for teams", "/app", "login sign in"))]
     return o
 
@@ -124,7 +133,7 @@ def search(q: str = ""):
     r = _find(q) if q else []
     lst = "".join(f'<li><a href="{_e(i["u"])}"><em>{i["k"]}</em><b>{_e(i["t"])}</b><span>{_e(i["s"])}</span></a></li>' for i in r[:60])
     msg = f"{len(r)} {'result' if len(r) == 1 else 'results'} for \u201c{_e(q)}\u201d" if r else f"Nothing found for \u201c{_e(q)}\u201d. Check the spelling, or try the ingredient or the company." if q else "Type a medicine, a company or a question."
-    more = (f'<div class="ord wide"><h2>Need a medicine that is not here?</h2><p>We can write a five-year market report on any medicine in the EU and US catalogue.</p><a class="b1" href="/market-analysis?q={_e(q)}#catalogue">Find it in the catalogue</a></div>')
+    more = (f'<div class="ord wide"><h2>Need a medicine that is not here?</h2><p>We can write a five-year market report on any medicine in the EU and US catalogue.</p><a class="b1" href="/market-analysis?q={quote_plus(q)}#catalogue">Find it in the catalogue</a></div>')
     body = f"""<main class="hub"><div class="wrap head"><h1>Search</h1>{box(q, big=True)}<p class="sm">{msg}</p></div><div class="wrap"><ul class="sr">{lst}</ul>{more}</div></main>"""
     return _page("Search | CompePharma", "Search medicines, companies, news, calculators and guides.", "/search", body, robots="noindex,follow", active="search")
 

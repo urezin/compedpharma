@@ -85,3 +85,14 @@ class AdSenseMiddleware:
             await send({"type": "http.response.body", "body": body})
 
         await self.app(scope, receive, _send)
+
+
+ADSENSE_SLOT = os.environ.get("ADSENSE_SLOT", "").strip()      # number of a responsive display ad unit, created in AdSense after approval
+
+
+def unit() -> str:
+    """A labelled ad place inside the content. Empty until ADSENSE_SLOT is set, so nothing shows before approval."""
+    if not (ADSENSE_CLIENT and ADSENSE_SLOT.isdigit()):
+        return ""
+    return (f'<aside class="adu" aria-label="Advertisement"><span>Advertisement</span><ins class="adsbygoogle" style="display:block" data-ad-client="{ADSENSE_CLIENT}" data-ad-slot="{ADSENSE_SLOT}" '
+            'data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script></aside>')

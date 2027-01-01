@@ -1,7 +1,7 @@
 /* Site search: suggestions while you type. Without JavaScript the form still works (/search). */
 (function () {
   'use strict';
-  var data = null, wait = null, ord = ['Medicine', 'News', 'Calculator', 'Guide', 'Company', 'FDA date', 'Page'];
+  var data = null, wait = null, ord = ['Stock', 'Medicine', 'News', 'Calculator', 'Guide', 'Company', 'FDA date', 'Page'];
   function load() { if (!wait) wait = fetch('/search.json').then(function (r) { return r.json(); }).then(function (d) { data = d; }).catch(function () { wait = null; }); return wait; }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function find(q) {

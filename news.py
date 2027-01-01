@@ -10,6 +10,7 @@ from email.utils import format_datetime
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
+import adsense
 import business as _b
 import hub as _h
 import news_art
@@ -93,8 +94,7 @@ def _doors() -> str:
     """The five things people come for, each with what is there right now."""
     d = next(iter(_h._dates(1)), None)
     nxt = f'Next: {date.fromisoformat(d["date"][:10]).day} {date.fromisoformat(d["date"][:10]).strftime("%B")}, {d["title"]}' if d else "Coming decisions, updated every day"
-    rows = [("/news", "Read the news", STORIES[0]["title"]), (_h.DATA_PATH, "Look up a medicine", "Sales, forecast and patent date of the top 100"), ("/calendar", "Check an FDA date", nxt),
-            ("/tools", "Work out a number", "Nine calculators: value, cash, dilution, patents"), ("/market-analysis", "Order a report", f"Any medicine, five years, from {_b.PRICE_STANDARD}")]
+    rows = [("/stocks", "Pick stocks", "Rank drugmakers by growth, patents and spread"), ("/news", "Read the news", STORIES[0]["title"]), (_h.DATA_PATH, "Look up a medicine", "Sales, forecast and patent date of the top 100"), ("/calendar", "Check an FDA date", nxt), ("/market-analysis", "Order a report", f"Any medicine, five years, from {_b.PRICE_STANDARD}")]
     return "".join(f'<li><a href="{u}"><b>{_e(t)}</b><span>{_e(x)}</span></a></li>' for u, t, x in rows)
 
 
@@ -105,19 +105,24 @@ def home():
     g = [_h.GUIDE[k] for k in ("licensing-deals-biobucks", "chance-of-approval-by-phase", "biotech-cash-runway", "eu-data-exclusivity-new-rules", "gross-to-net-explained")]
     pop = "".join(f'<a href="/medicines/{k}">{_e(_m.name(_m.SLUG[k]))}</a>' for k in ("mounjaro", "keytruda", "ozempic", "eliquis"))
     tools = "".join(f'<li><a href="/tools/{t["slug"]}"><b>{_e(t["q"])}</b><span>{_e(t["name"])}</span></a></li>' for t in _h.TOOLS if t["calc"] in ("pdufa", "rnpv", "deal", "runway", "loe"))
+    import stocks as _s
     body = f"""<main class="hub fp">
-<section class="hero"><div class="wrap herog"><div class="hl"><h1>Find the business behind a medicine</h1><p>Sales, patents, prices, FDA dates and news. Free, with a source for the facts.</p>{_m.box(big=True)}<p class="pop"><span>Try</span>{pop}</p></div>
-<div class="hr"><canvas id="cab" tabindex="0" role="img" aria-label="The 40 best-selling medicines as tablets. A larger tablet means higher sales. Use the arrow keys to go through them and Enter to open one. The Medicines page has the same list as a table."></canvas>
-<div class="cap2"><p>The 40 best-selling medicines. Bigger tablet, higher sales. Choose one to open it.</p><ul><li style="--d:#ff7a66">Cancer</li><li style="--d:#2c55f0">Immune system</li><li style="--d:#ffc433">Diabetes, obesity</li><li style="--d:#d3173c">Heart, kidney</li><li style="--d:#fff">Other</li></ul><a id="tip" class="tip" href="{_h.DATA_PATH}" aria-live="polite"></a></div></div></div></section>
+<section class="hero2"><div class="wrap herog"><div class="hl"><h1>Pharma stocks, read through their medicines</h1><p>Rank drugmakers your way. Read their results line by line. Look up any of the 100 best-selling medicines. Free.</p>{_m.box(big=True)}<p class="pop"><span>Try</span>{pop}<a href="/stocks/eli-lilly">Eli Lilly</a></p></div>
+{_s.widget()}</div></section>
 <nav class="doors" aria-label="What you can do here"><div class="wrap"><ul>{_doors()}</ul></div></nav>
 <section class="wrap nws"><div class="nh"><h2>Latest news</h2><a class="all" href="/news">All news</a></div>{_card(STORIES[0], "lead", "h3")}
 <div class="trio">{"".join(_card(s, "std", dek=False) for s in STORIES[1:4])}</div><div class="trio">{"".join(_card(s, "line", dek=False) for s in STORIES[4:7])}</div></section>
+<section class="ern tintb"><div class="wrap"><div class="nh"><h2>Results, read line by line</h2><a class="all" href="/stocks">All companies</a></div><ul class="ecards">{_s.cards()}</ul></div></section>
+<section class="wrap mapx"><div class="nh"><h2>The 40 best-selling medicines</h2><a class="all" href="{_h.DATA_PATH}">All 100</a></div>
+<div class="hr"><canvas id="cab" tabindex="0" role="img" aria-label="The 40 best-selling medicines as tablets. A larger tablet means higher sales. Use the arrow keys to go through them and Enter to open one. The Medicines page has the same list as a table."></canvas>
+<div class="cap2"><p>Bigger tablet, higher sales. Choose one to open it.</p><ul><li style="--d:#ff7a66">Cancer</li><li style="--d:#2c55f0">Immune system</li><li style="--d:#ffc433">Diabetes, obesity</li><li style="--d:#d3173c">Heart, kidney</li><li style="--d:#fff">Other</li></ul><a id="tip" class="tip" href="{_h.DATA_PATH}" aria-live="polite"></a></div></div></section>
 <section class="wrap wr"><div><h2>Newswire</h2><p>New filings from companies and regulators. Each line opens the original document.</p><a class="all" href="/filings">All filings</a></div><ul class="wire">{_wire_html(wire) or "<li>The newswire is being refreshed.</li>"}</ul></section>
 {_blister()}
 <section class="wrap work"><div><div class="nh"><h2>Work it out</h2><a class="all" href="/tools">All nine calculators</a></div><ul class="gs">{tools}</ul></div><div><div class="nh"><h2>Understand it</h2><a class="all" href="/guides">All {len(_h.GUIDE)} guides</a></div><ul class="gs">{"".join(f'<li><a href="/guides/{x["slug"]}"><b>{_e(x["title"])}</b><span>{_e(x["short"])}</span></a></li>' for x in g)}</ul></div></section>
 {_sell()}
 <section class="nlb"><div class="wrap nlg"><div><h2>Get it by email</h2><p>New stories, FDA dates and filings. Free, on weekday mornings. Stop with one click.</p></div>{_signup("home")}</div></section>
-</main><script type="application/json" id="tablets">{_m.tablets_json()}</script><script src="/static/cabinet.js?v={_h.JS_V}" defer></script>"""
+</main><script type="application/json" id="tablets">{_m.tablets_json()}</script><script src="/static/cabinet.js?v={_h.JS_V}" defer></script>
+<script type="application/json" id="picker-data">{_s.data_json()}</script><script src="/static/picker.js?v={_h.JS_V}" defer></script>"""
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "CompePharma", "url": BASE + "/", "potentialAction": {"@type": "SearchAction", "target": BASE + "/search?q={q}", "query-input": "required name=q"}},
           {"@context": "https://schema.org", "@type": "NewsMediaOrganization", "name": "CompePharma", "url": BASE + "/", "email": "info@pqra.gr", "logo": BASE + "/icon-512.png",
            "publishingPrinciples": BASE + "/editorial-policy", "correctionsPolicy": BASE + "/editorial-policy", "parentOrganization": {"@type": "Organization", "name": "PQRA"}}]
@@ -170,7 +175,7 @@ def story(slug: str):
 <h1>{_e(s['title'])}</h1><p class="sdek">{_e(s['dek'])}</p><p class="byl">CompePharma newsroom. Published {_when(s)}. {max(2, round(words / 210))} minutes to read.</p></header>
 <figure class="stfig">{news_art.art(s)}</figure></div><p class="wrap figc">Chart: CompePharma, from the sources listed below.</p>
 <div class="wrap stcols"><div class="prose"><aside class="kp"><h2>In short</h2><ul>{"".join(f"<li>{_e(p)}</li>" for p in s['points'])}</ul></aside>{s['body']}
-{_h._resp("story")}{_h.NOT_ADVICE}{_h._sources(s['sources'])}</div>
+{_h._resp("story")}{_h.NOT_ADVICE}{_h._sources(s['sources'])}{adsense.unit()}</div>
 <aside class="next"><h2>Work it out yourself</h2><a href="/tools/{tool['slug']}"><b>{_e(tool['q'])}</b><span>{_e(tool['name'])}</span></a>
 <h2>Understand it</h2>{"".join(f'<a href="/guides/{k}"><b>{_e(_h.GUIDE[k]["title"])}</b><span>Guide</span></a>' for k in s['rel'])}
 <h2>Get the morning email</h2><p class="asn">FDA dates, new filings and one guide. Free, on weekdays.</p>{_signup("story")}</aside></div></article>

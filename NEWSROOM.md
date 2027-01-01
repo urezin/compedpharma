@@ -28,3 +28,6 @@ Copy an existing entry. Fields: `slug`, `title` (up to 95 characters, says what 
 2. `python scripts/check_stories.py` must say "all checks pass".
 3. Read the story once more against its sources.
 4. If a published story was wrong, correct it, and say what was changed at the top of its text.
+
+## Results of listed companies
+`stocks_data.py` holds our reading of each company's latest quarter (EARNINGS). When a company in LISTED reports, replace its entry: the headline line, four to six rows from the release, what went well, what to be careful about, the forecast (old and new), what to watch next, and the source. Use the company's own release or filing only. Never write buy, sell, hold, cheap, expensive, a price target or a prediction of the share price. The stock picker is arithmetic on stated facts and must stay that way.

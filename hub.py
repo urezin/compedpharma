@@ -27,7 +27,7 @@ router = APIRouter()
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = {g["slug"]: g for g in _g.GUIDES}
 DATA_PATH = "/data/best-selling-drugs"
-JS_V = "4"
+JS_V = "5"
 MEDICINE_URL: dict[str, str] = {}        # brand -> page, filled by medicines.py
 
 
@@ -396,12 +396,15 @@ def old_insights():
 
 
 SITEMAP = (["/", "/news", "/tools", DATA_PATH, "/guides", "/calendar", "/market-analysis/top-100-drugs", "/about", "/contact", "/editorial-policy", EDITOR_URL, "/newsletter",
-            "/market-analysis", "/enterprise", "/privacy", "/cookies", "/terms", "/disclaimer"] + [f"/tools/{t['slug']}" for t in TOOLS] + [f"/guides/{g['slug']}" for g in _g.GUIDES] + [f"/news/{x['slug']}" for x in _n.STORIES])
+            "/market-analysis", "/enterprise", "/privacy", "/cookies", "/terms", "/disclaimer"] + [f"/tools/{t['slug']}" for t in TOOLS] + [f"/guides/{g['slug']}" for g in _g.GUIDES] + [f"/news/{x['slug']}" for x in _n.STORIES] + ["/stocks"])
 # Pages with enough of our own content to carry ads. Lists, forms, legal pages and the archive never do.
-AD_PATHS = ("/", DATA_PATH, "/market-analysis/top-100-drugs", "/tools/", "/guides/", "/news/")
+AD_PATHS = ("/", DATA_PATH, "/market-analysis/top-100-drugs", "/tools/", "/guides/", "/news/", "/stocks")
 
 
 def ads_allowed(path: str) -> bool:
     if path.startswith("/news/") and path[6:] not in _n.STORY:
         return False        # topic lists
+    if path.startswith("/stocks/"):
+        import stocks
+        return path in stocks.ANALYSED
     return any(path == p or (p.endswith("/") and p != "/" and path.startswith(p) and len(path) > len(p)) for p in AD_PATHS)
