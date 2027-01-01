@@ -199,7 +199,7 @@ _OFF_TOPIC = re.compile(r"tobacco|medical devices|device panel|devices panel|foo
 def _dates(n: int) -> list:
     t = date.today().isoformat()
     return [i for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t
-            and not _OFF_TOPIC.search(str(i.get("name") or ""))][:n]
+            and not _OFF_TOPIC.search(str(i.get("title") or ""))][:n]
 
 
 def _filings(n: int, topic: str = "") -> list:
