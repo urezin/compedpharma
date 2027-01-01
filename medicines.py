@@ -107,7 +107,7 @@ def index() -> list[dict]:
     o += [dict(k="Calculator", t=t["q"], s=t["name"], u=f"/tools/{t['slug']}", x=t["desc"]) for t in _h.TOOLS]
     o += [dict(k="Guide", t=g["title"], s=g["short"], u=f"/guides/{g['slug']}", x=g["desc"]) for g in _h.GUIDE.values()]
     o += [dict(k="FDA date", t=str(i.get("title")), s=_h._fmt(i["date"]), u="/calendar", x="pdufa decision") for i in _h._dates(40)]
-    o += [dict(k="Page", t=t, s=s, u=u, x=x) for t, s, u, x in (("Stock picker", "Rank drugmakers your way", "/stocks", "shares invest ranking screener"), ("Order a market report", f"from {_b.PRICE_STANDARD}", "/market-analysis", "buy price analysis forecast"), ("FDA calendar", "Coming decisions", "/calendar", "pdufa dates approval"), ("Newswire", "Official filings", "/filings", "sec recall"),
+    o += [dict(k="Page", t=t, s=s, u=u, x=x) for t, s, u, x in (("Stock picker", "Rank drugmakers your way", "/stocks", "shares invest ranking screener"), ("Order a market report", f"from {_b.PRICE_STANDARD}", "/market-analysis", "buy price analysis forecast"), ("FDA and EMA calendar", "Coming decisions and meetings", "/calendar", "pdufa dates approval ema chmp europe opinion"), ("Newswire", "Official filings", "/filings", "sec recall"),
                                                                ("Free email", "Every weekday morning", "/newsletter", "newsletter subscribe"), ("Contact", "Write to us", "/contact", "email phone correction"), ("CRM and HR app", "Software for teams", "/app", "login sign in"))]
     return o
 

@@ -62,7 +62,7 @@ def bodies(s: dict) -> dict[str, tuple[str, str, str]]:
 <li><b><a href="/tools">Calculators</a></b> that answer one question each and explain the rule behind the answer.</li>
 <li><b><a href="/data/best-selling-drugs">The 100 best-selling medicines</a></b>, with 2025 sales, the document each figure comes from, and scenarios to 2031.</li>
 <li><b><a href="/guides">Guides</a></b> with worked examples, sources and the date of the last check.</li>
-<li><b><a href="/calendar">FDA dates</a></b> and a <b><a href="/filings">newswire of official filings</a></b>, linked to the original records.</li></ul>
+<li><b><a href="/calendar">FDA and EMA dates</a></b> and a <b><a href="/filings">newswire of official filings</a></b>, linked to the original records.</li></ul>
 <h2>What changed in January 2027</h2>
 <p>Until the end of 2026 {_e(n)} was a news site with many short articles a day, drafted with AI from press releases. We stopped
 that. The newswire now links straight to the original documents. We publish fewer stories, and only when we can add something: a

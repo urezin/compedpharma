@@ -59,7 +59,7 @@ def _blister(weeks: int = 6) -> str:
         k, lab = d.isoformat(), f'{d.day}<small>{d.strftime("%b")}</small>' if d.day == 1 or d == start else f"{d.day}"
         if k in by:
             x = by[k][0]
-            wells += f'<a class="wl on" data-day="{k}" href="{_e(x.get("url"))}" aria-label="{d.day} {d.strftime("%B")}: {_e(x.get("title"))}"><i>{lab}</i></a>'
+            wells += f'<a class="wl on{" eu" if x.get("ema") else ""}" data-day="{k}" href="{_e(x.get("url"))}" aria-label="{d.day} {d.strftime("%B")}: {_e(x.get("title"))}"><i>{lab}</i></a>'
         else:
             wells += f'<span class="wl{" past" if d < t else ""}{" now" if d == t else ""}"><i>{lab}</i></span>'
     rows = [(k, x) for k in sorted(by) if k < end.isoformat() for x in by[k]][:7]
@@ -68,9 +68,9 @@ def _blister(weeks: int = 6) -> str:
     li = ""
     for k, x in rows:
         d = date.fromisoformat(k)
-        li += (f'<li data-day="{k}"><a href="{_e(x.get("url"))}"><b>{d.day} {d.strftime("%b")}</b><span>{_e(x.get("title"))}<small>{"FDA decision due" if "PDUFA" in str(x.get("label")) else "Expert meeting"}</small></span></a></li>')
+        li += (f'<li data-day="{k}"><a href="{_e(x.get("url"))}"><b>{d.day} {d.strftime("%b")}</b><span>{_e(x.get("title"))}<small>{"EMA opinions on new EU medicines" if x.get("ema") else "FDA decision due" if "PDUFA" in str(x.get("label")) else "FDA expert meeting"}</small></span></a></li>')
     heads = "".join(f"<em>{w}</em>" for w in ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"))
-    return f"""<section class="bl"><div class="wrap blg"><div><h2>The next six weeks at the FDA</h2><p>Red days have a decision or a meeting. Choose one to open it.</p><ol class="bll">{li}</ol><a class="b1" href="/calendar">See the full calendar</a></div>
+    return f"""<section class="bl"><div class="wrap blg"><div><h2>The next six weeks at the FDA and EMA</h2><p>Red days: an FDA decision or meeting. Blue days: the EMA committee adopts its opinions. Choose one to open it.</p><ol class="bll">{li}</ol><a class="b1" href="/calendar">See the full calendar</a></div>
 <div class="foil"><div class="fh">{heads}</div><div class="wells">{wells}</div><p>From {start.day} {start.strftime("%B")} to {(end - timedelta(days=1)).day} {(end - timedelta(days=1)).strftime("%B %Y")}</p></div></div></section>"""
 
 
@@ -94,7 +94,7 @@ def _doors() -> str:
     """The five things people come for, each with what is there right now."""
     d = next(iter(_h._dates(1)), None)
     nxt = f'Next: {date.fromisoformat(d["date"][:10]).day} {date.fromisoformat(d["date"][:10]).strftime("%B")}, {d["title"]}' if d else "Coming decisions, updated every day"
-    rows = [("/stocks", "Pick stocks", "Rank drugmakers by growth, patents and spread"), ("/news", "Read the news", STORIES[0]["title"]), (_h.DATA_PATH, "Look up a medicine", "Sales, forecast and patent date of the top 100"), ("/calendar", "Check an FDA date", nxt), ("/market-analysis", "Order a report", f"Any medicine, five years, from {_b.PRICE_STANDARD}")]
+    rows = [("/stocks", "Pick stocks", "Rank drugmakers by growth, patents and spread"), ("/news", "Read the news", STORIES[0]["title"]), (_h.DATA_PATH, "Look up a medicine", "Sales, forecast and patent date of the top 100"), ("/calendar", "Check an FDA or EMA date", nxt), ("/market-analysis", "Order a report", f"Any medicine, five years, from {_b.PRICE_STANDARD}")]
     return "".join(f'<li><a href="{u}"><b>{_e(t)}</b><span>{_e(x)}</span></a></li>' for u, t, x in rows)
 
 
@@ -120,14 +120,14 @@ def home():
 {_blister()}
 <section class="wrap work"><div><div class="nh"><h2>Work it out</h2><a class="all" href="/tools">All nine calculators</a></div><ul class="gs">{tools}</ul></div><div><div class="nh"><h2>Understand it</h2><a class="all" href="/guides">All {len(_h.GUIDE)} guides</a></div><ul class="gs">{"".join(f'<li><a href="/guides/{x["slug"]}"><b>{_e(x["title"])}</b><span>{_e(x["short"])}</span></a></li>' for x in g)}</ul></div></section>
 {_sell()}
-<section class="nlb"><div class="wrap nlg"><div><h2>Get it by email</h2><p>New stories, FDA dates and filings. Free, on weekday mornings. Stop with one click.</p></div>{_signup("home")}</div></section>
+<section class="nlb"><div class="wrap nlg"><div><h2>Get it by email</h2><p>New stories, FDA and EMA dates and filings. Free, on weekday mornings. Stop with one click.</p></div>{_signup("home")}</div></section>
 </main><script type="application/json" id="tablets">{_m.tablets_json()}</script><script src="/static/cabinet.js?v={_h.JS_V}" defer></script>
 <script type="application/json" id="picker-data">{_s.data_json()}</script><script src="/static/picker.js?v={_h.JS_V}" defer></script>"""
     ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "CompePharma", "url": BASE + "/", "potentialAction": {"@type": "SearchAction", "target": BASE + "/search?q={q}", "query-input": "required name=q"}},
           {"@context": "https://schema.org", "@type": "NewsMediaOrganization", "name": "CompePharma", "url": BASE + "/", "email": "info@pqra.gr", "logo": BASE + "/icon-512.png",
            "publishingPrinciples": BASE + "/editorial-policy", "correctionsPolicy": BASE + "/editorial-policy", "parentOrganization": {"@type": "Organization", "name": "PQRA"}}]
     return _page("CompePharma: news and data on the business of medicines",
-                 "Look up the sales, patents and forecasts of the 100 best-selling medicines. Pharma business news, FDA dates and free calculators, with sources.", "/", body, ld=ld, image=f"/news-image/{STORIES[0]['slug']}.png", active="home")
+                 "Look up the sales, patents and forecasts of the 100 best-selling medicines. Pharma business news, FDA and EMA dates and free calculators, with sources.", "/", body, ld=ld, image=f"/news-image/{STORIES[0]['slug']}.png", active="home")
 
 
 @router.get("/static/cabinet.js", include_in_schema=False)

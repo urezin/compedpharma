@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
@@ -207,10 +207,37 @@ def _named(i: dict) -> dict:
     return {**i, "title": next((v for (d, c), v in _NAMES.items() if d == (i.get("date") or "")[:10] and t.lower().startswith(c) and len(t) < 30), t)}
 
 
-def _dates(n: int) -> list:
+# EMA's human medicines committee (CHMP), 2027: first and last day of each meeting, from EMA's own timetable.
+# Its opinions on new medicines are adopted by the last day. August is done in writing, without a meeting.
+EMA_SRC = "https://www.ema.europa.eu/system/files/documents/other/final-chmp-dates-2027-2028_en.pdf"
+EMA_CHMP = [("2027-01-25", "2027-01-28"), ("2027-02-22", "2027-02-25"), ("2027-03-30", "2027-04-02"), ("2027-04-28", "2027-04-30"),
+            ("2027-05-24", "2027-05-27"), ("2027-06-21", "2027-06-24"), ("2027-07-19", "2027-07-22"), ("2027-08-16", "2027-08-19"),
+            ("2027-09-13", "2027-09-16"), ("2027-10-11", "2027-10-14"), ("2027-11-08", "2027-11-11"), ("2027-12-13", "2027-12-16")]
+
+
+def _ema() -> list:
+    t, out = date.today().isoformat(), []
+    for a, b in EMA_CHMP:
+        if b < t:
+            continue
+        da, db = date.fromisoformat(a), date.fromisoformat(b)
+        span = f"{da.day} to {db.day} {db.strftime('%B')}" if da.month == db.month else f"{da.day} {da.strftime('%B')} to {db.day} {db.strftime('%B')}"
+        out.append(dict(date=b, ema=True, url=EMA_SRC, label="EMA opinions, in writing" if a[5:7] == "08" else "EMA opinions",
+                        title=f"EMA medicines committee (CHMP), {span}" + (", written procedure" if a[5:7] == "08" else "")))
+    return out
+
+
+def _fda(n: int) -> list:
     t = date.today().isoformat()
     return [_named(i) for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t
             and not _OFF_TOPIC.search(str(i.get("title") or ""))][:n]
+
+
+def _dates(n: int) -> list:
+    """FDA dates from the live feed and EMA committee meetings, in date order."""
+    fda = _fda(n)
+    last = max([i["date"][:10] for i in fda] + [(date.today() + timedelta(days=70)).isoformat()])
+    return sorted(fda + [e for e in _ema() if e["date"] <= last], key=lambda i: i["date"][:10])[:n]
 
 
 def _filings(n: int, topic: str = "") -> list:
@@ -355,11 +382,12 @@ def calendar():
     rows = _dates(60)
     tab = (f'<div class="tw"><table class="plain cal"><thead><tr><th>Date</th><th>Medicine or meeting</th><th>What happens</th></tr></thead><tbody>{_date_rows(rows)}</tbody></table></div>' if rows
            else '<p class="note">The calendar could not be refreshed just now. Please try again in a few minutes.</p>')
-    body = f"""<main class="hub"><div class="wrap head"><h1>Coming FDA dates</h1><p>Goal dates and advisory committee meetings that companies or the FDA have announced. Each entry opens its record on our sister site VigiEye, where you find the source.</p></div>
+    body = f"""<main class="hub"><div class="wrap head"><h1>Coming FDA and EMA dates</h1><p>FDA goal dates and advisory committee meetings that companies or the FDA have announced, and the monthly meetings of the EMA committee that recommends new medicines for the EU. Each entry opens its source.</p></div>
 <div class="wrap tcols"><div>{tab}</div><aside class="next"><h2>Understand the dates</h2><a href="/guides/pdufa-dates-explained"><b>{_e(GUIDE["pdufa-dates-explained"]["title"])}</b><span>Guide</span></a><a href="/tools/pdufa-date-calculator"><b>When will the FDA decide?</b><span>PDUFA date calculator</span></a></aside></div>
 <div class="wrap"><article class="prose"><h2>Before you use a date</h2><p>A goal date is the day by which the FDA aims to answer. The answer can come earlier or later, and it can be no. The FDA does not publish goal dates itself. They become known when a company announces them, so this list is never complete. Smaller companies and private ones often say nothing.</p>
-<p>An advisory committee is a public meeting at which outside experts discuss a medicine and usually vote. The FDA is not bound by the vote, but it follows it more often than not.</p>{NOT_ADVICE}</article></div></main>"""
-    return _page("FDA calendar: coming PDUFA dates | CompePharma", "Coming FDA goal dates (PDUFA) and advisory committee meetings announced by companies and the FDA, updated every day.", "/calendar", body, active="calendar")
+<p>An advisory committee is a public meeting at which outside experts discuss a medicine and usually vote. The FDA is not bound by the vote, but it follows it more often than not.</p><h2 id="ema">How the EMA dates work</h2><p>In the EU, the European Medicines Agency's committee for human medicines, the CHMP, meets once a month for up to four days. It adopts its opinions on new medicines by the last day, and the EMA publishes them shortly after. That last day is the one we list. A positive opinion is a recommendation: the European Commission then grants the marketing authorisation, usually within about two months.</p>
+<p>Unlike the FDA, the EMA does not decide medicine by medicine on announced dates. The list of medicines under evaluation is public, but which ones reach an opinion at a given meeting is known only from the agenda, published when the meeting starts. In August the committee works in writing, without a meeting. The dates come from <a href="{EMA_SRC}" rel="noopener">the EMA's timetable for 2027 and 2028</a> and can change.</p>{NOT_ADVICE}</article></div></main>"""
+    return _page("FDA and EMA calendar: PDUFA dates and CHMP meetings | CompePharma", "Coming FDA goal dates (PDUFA), advisory committee meetings and the 2027 meetings of the EMA's CHMP, where opinions on new EU medicines are adopted.", "/calendar", body, active="calendar")
 
 
 TOPICS = [(k, v) for k, v, _ in _p.BEATS]

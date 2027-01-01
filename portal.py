@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "6"
+CSS_V = "7"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -530,7 +530,7 @@ def api_ticker(limit: int = 20, region: str = ""):
 
 
 # ---- page shell ----------------------------------------------------------------------------------------
-NAV = [("news", "/news", "News"), ("stocks", "/stocks", "Stocks"), ("data", "/data/best-selling-drugs", "Medicines"), ("calendar", "/calendar", "FDA dates"), ("tools", "/tools", "Calculators"), ("guides", "/guides", "Guides")]
+NAV = [("news", "/news", "News"), ("stocks", "/stocks", "Stocks"), ("data", "/data/best-selling-drugs", "Medicines"), ("calendar", "/calendar", "FDA & EMA"), ("tools", "/tools", "Calculators"), ("guides", "/guides", "Guides")]
 
 
 def _beatbar(active: str = "") -> str:
