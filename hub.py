@@ -193,9 +193,13 @@ def _script(data: bool = False) -> str:
     return (f'<script type="application/json" id="drugs-data">{_drug_json()}</script>' if data else "") + f'<script src="/static/tools.js?v={JS_V}" defer></script>'
 
 
+_OFF_TOPIC = re.compile(r"tobacco|medical devices|device panel|devices panel|food advisory|cosmetic", re.I)
+
+
 def _dates(n: int) -> list:
     t = date.today().isoformat()
-    return [i for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t][:n]
+    return [i for i in (_load().get("ticker") or []) if (i.get("date") or "") >= t
+            and not _OFF_TOPIC.search(str(i.get("name") or ""))][:n]
 
 
 def _filings(n: int, topic: str = "") -> list:
