@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "4"
+CSS_V = "5"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -530,8 +530,7 @@ def api_ticker(limit: int = 20, region: str = ""):
 
 
 # ---- page shell ----------------------------------------------------------------------------------------
-NAV = [("news", "/news", "News"), ("data", "/data/best-selling-drugs", "Market data"), ("calendar", "/calendar", "FDA calendar"), ("tools", "/tools", "Calculators"),
-       ("guides", "/guides", "Guides"), ("filings", "/filings", "Newswire")]
+NAV = [("news", "/news", "News"), ("data", "/data/best-selling-drugs", "Medicines"), ("calendar", "/calendar", "FDA dates"), ("tools", "/tools", "Calculators"), ("guides", "/guides", "Guides")]
 
 
 def _beatbar(active: str = "") -> str:
@@ -539,9 +538,12 @@ def _beatbar(active: str = "") -> str:
 
 
 def _mast(active: str = "") -> str:
+    import medicines
     links = "".join(f'<a href="{u}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{_e(t)}</a>' for k, u, t in NAV)
-    return (f'<a class="skip" href="#main">Skip to content</a><header class="bar"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
-            f'<nav aria-label="Main">{links}</nav><a class="b1" href="/market-analysis">Order a report</a></div></header>')
+    find = "" if active in ("home", "search") else medicines.box()          # those two pages have the large search box
+    return (f'<a class="skip" href="#main">Skip to content</a><header class="bar{"" if find else " nos"}"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
+            f'<nav class="dn" aria-label="Main">{links}</nav>{find}<a class="b1 rep" href="/market-analysis">Order a report</a>'
+            f'<details class="mm"><summary>Menu</summary><nav aria-label="Menu">{links}<a href="/filings">Newswire</a><a href="/newsletter">Free email</a><a href="/about">About us</a></nav></details></div></header>')
 
 
 def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
@@ -557,10 +559,10 @@ def _page(title: str, desc: str, path: str, body: str, canonical: str | None = N
 {_mast(active)}<div id="main">{body}</div>
 <footer class="fx"><div class="wrap"><div class="fc"><div class="fa"><div class="lg0">Compe<b>Pharma</b></div><p>News and data on the business of medicines. Published by PQRA, Marousi, Athens.
 Responsible editor: <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.</p></div>
-<div><h2>Read and use</h2><ul>{nav}<li><a href="/newsletter">Free email</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
+<div><h2>Read and use</h2><ul>{nav}<li><a href="/filings">Newswire</a></li><li><a href="/newsletter">Free email</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
 <div><h2>For companies</h2><ul><li><a href="/market-analysis/top-100-drugs">Five-year outlook</a></li><li><a href="/market-analysis">Order a market analysis</a></li><li><a href="/enterprise">Enterprise</a></li><li><a href="/app">CRM and HR app</a></li><li><a href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a></li></ul></div>
 <div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/cookies">Cookies</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li></ul></div></div>
-<p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div><div class="big0" aria-hidden="true">CompePharma</div></footer></body></html>""")
+<p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div><div class="big0" aria-hidden="true">CompePharma</div></footer><script src="/static/search.js?v={CSS_V}" defer></script></body></html>""")
 
 
 @router.get("/static/site.css", include_in_schema=False)

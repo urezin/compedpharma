@@ -196,10 +196,11 @@
         var tot = L.reduce(function (a, d) { return a + val(d, y, s); }, 0), t25 = L.reduce(function (a, d) { return a + d.s; }, 0), all = rows.reduce(function (a, d) { return a + d.s; }, 0);
         sum.innerHTML = L.length ? '<b>' + L.length + '</b> ' + (L.length === 1 ? 'medicine' : 'medicines') + ', <b>' + bn(tot) + '</b> in ' + y + (y === 2025 ? ', ' + (t25 / all * 100).toFixed(0) + '% of the top 100' : ' (' + (tot >= t25 ? '+' : '') + ((tot / t25 - 1) * 100).toFixed(0) + '% on 2025)') : 'Nothing matches. Clear a filter or search for a brand, an ingredient or a company.';
         var mx = Math.max.apply(null, rows.map(function (d) { return val(d, y, s); }));
-        tb.innerHTML = L.map(function (d) { var v = val(d, y, s), g = v - d.s; return '<tr><td class="n">' + d.r + '</td><td><b>' + esc(d.b) + '</b><small>' + esc(d.i) + '</small></td><td>' + esc(d.c) + '</td><td>' + esc(d.a) + '</td><td class="n bar"><i style="width:calc((100% - 52px) * ' + (v / mx).toFixed(4) + ')"></i><span>' + v.toFixed(2) + '</span></td><td class="n">' + (y === 2025 ? (d.q ? ((d.s / d.q - 1) * 100 >= 0 ? '+' : '') + ((d.s / d.q - 1) * 100).toFixed(0) + '%' : 'n/a') : (g >= 0 ? '+' : '') + g.toFixed(2)) + '</td><td class="n">' + (d.l || '') + '</td><td>' + (d.u ? '<a href="' + esc(d.u) + '" target="_blank" rel="noopener">Source</a>' : '') + '</td></tr>'; }).join('');
+        tb.innerHTML = L.map(function (d) { var v = val(d, y, s), g = v - d.s; return '<tr><td class="n">' + d.r + '</td><td><a href="' + esc(d.m) + '"><b>' + esc(d.b) + '</b></a><small>' + esc(d.i) + '</small></td><td>' + esc(d.c) + '</td><td>' + esc(d.a) + '</td><td class="n bar"><i style="width:calc((100% - 52px) * ' + (v / mx).toFixed(4) + ')"></i><span>' + v.toFixed(2) + '</span></td><td class="n">' + (y === 2025 ? (d.q ? ((d.s / d.q - 1) * 100 >= 0 ? '+' : '') + ((d.s / d.q - 1) * 100).toFixed(0) + '%' : 'n/a') : (g >= 0 ? '+' : '') + g.toFixed(2)) + '</td><td class="n">' + (d.l || '') + '</td><td>' + (d.u ? '<a href="' + esc(d.u) + '" target="_blank" rel="noopener">Source</a>' : '') + '</td></tr>'; }).join('');
         $('#dx-ch').textContent = y === 2025 ? 'On 2024' : 'Change, $bn'; $('#dx-sh').textContent = y + ', $bn';
       };
       [q, ar, co, yr, sc, so].forEach(function (e) { e.addEventListener('input', paint); e.addEventListener('change', paint); });
+      var U = new URLSearchParams(location.search); if (U.get('q')) q.value = U.get('q'); if (U.get('company')) co.value = U.get('company'); if (co.selectedIndex < 0) co.value = '';
       paint();
     }
   }

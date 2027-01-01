@@ -51,8 +51,8 @@ def columns(a, fg, hi, lo):
     gap = 1060 / n
     w, b = min(gap * .66, 120), ""
     for i, (k, v, lab) in enumerate(rows):
-        x, h, hot = 70 + gap * i + (gap - w) / 2, v / top * 440, k == a.get("hot")
-        b += _v(x, 592, w, h, hi if hot else lo, "#fff" if hot else None) + _t(x + w / 2, 592 - h - 20, lab, 58 if hot else 33, fg, 900 if hot else 700, "middle") + _t(x + w / 2, 643, k, 29, fg, 800 if hot else 500, "middle")
+        x, h, hot = 70 + gap * i + (gap - w) / 2, max(v / top * 440, 8), k == a.get("hot")
+        b += _v(x, 592, w, h, hi if hot or k in a.get("solid", ()) else lo, "#fff" if hot else None) + _t(x + w / 2, 592 - h - 20, lab, 58 if hot else 33, fg, 900 if hot else 700, "middle") + _t(x + w / 2, 643, k, 29, fg, 800 if hot else 500, "middle")
     return b
 
 

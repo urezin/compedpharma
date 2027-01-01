@@ -27,7 +27,8 @@ router = APIRouter()
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = {g["slug"]: g for g in _g.GUIDES}
 DATA_PATH = "/data/best-selling-drugs"
-JS_V = "3"
+JS_V = "4"
+MEDICINE_URL: dict[str, str] = {}        # brand -> page, filled by medicines.py
 
 
 # ---- calculators -------------------------------------------------------------------------------------
@@ -186,7 +187,7 @@ _TOT25 = sum(x["s2025"] for x in _D["drugs"])
 def _drug_json() -> str:
     rows = [{"r": x["rank"], "b": x["brand"], "i": x["inn"], "c": x["company"], "a": x["ta"], "s": x["s2025"], "q": x.get("s2024"),
              "p": {k: [round(v, 2) for v in x["proj"][k]] for k in ("low", "base", "high")}, "l": x.get("loe_us"),
-             "u": x["src"] if str(x.get("src") or "").startswith("http") else ""} for x in _D["drugs"]]
+             "m": MEDICINE_URL.get(x["brand"], ""), "u": x["src"] if str(x.get("src") or "").startswith("http") else ""} for x in _D["drugs"]]
     return json.dumps({"years": _D["years"], "drugs": rows}, ensure_ascii=False).replace("</", "<\\/")
 
 
@@ -288,8 +289,8 @@ def drugs():
         half += 1
         if acc >= _TOT25 / 2:
             break
-    noscript = "".join(f'<tr><td class="n">{x["rank"]}</td><td><b>{_e(x["brand"])}</b><small>{_e(x["inn"])}</small></td><td>{_e(x["company"])}</td><td>{_e(x["ta"])}</td><td class="n">{x["s2025"]:.2f}</td><td></td><td class="n">{x.get("loe_us") or ""}</td><td></td></tr>' for x in D)
-    body = f"""<main class="hub"><div class="wrap head"><h1>The 100 best-selling medicines</h1><p>Worldwide sales in 2025 as the companies reported them, in US dollars, with our scenarios to 2031 and the year in which we expect each medicine to lose US protection. Search, filter and sort.</p></div>
+    noscript = "".join(f'<tr><td class="n">{x["rank"]}</td><td><a href="{MEDICINE_URL.get(x["brand"], "")}"><b>{_e(x["brand"])}</b></a><small>{_e(x["inn"])}</small></td><td>{_e(x["company"])}</td><td>{_e(x["ta"])}</td><td class="n">{x["s2025"]:.2f}</td><td></td><td class="n">{x.get("loe_us") or ""}</td><td></td></tr>' for x in D)
+    body = f"""<main class="hub"><div class="wrap head"><h1>Medicines</h1><p>The 100 best-selling medicines in the world. Click a name for its sales by year, patent date and news.</p></div>
 <div class="wrap"><form class="dx" onsubmit="return false"><label><span>Search</span><input id="dx-q" type="search" placeholder="Brand, ingredient or company"></label>
 <label><span>Area</span><select id="dx-a"><option value="">All areas</option>{opt(areas)}</select></label><label><span>Company</span><select id="dx-c"><option value="">All companies</option>{opt(cos)}</select></label>
 <label><span>Year</span><select id="dx-y">{"".join(f"<option>{y}</option>" for y in [2025] + _D["years"])}</select></label><label><span>Scenario</span><select id="dx-s"><option value="base">Base</option><option value="low">Low</option><option value="high">High</option></select></label>
@@ -370,9 +371,9 @@ def filings(topic: str = ""):
     rows = _filings(80, topic)
     tabs = "".join(f'<a class="{"on" if topic == k else ""}" href="/filings{f"?topic={k}" if k else ""}">{_e(v)}</a>' for k, v in [("", "All")] + TOPICS)
     lst = "".join(f'<li><span class="dt">{_e(_fmt(i.get("date", "")))}</span><div><a href="{_e(i["source_url"])}" target="_blank" rel="noopener">{_e(i["title"])}</a><small>{_e(i.get("publisher"))}</small></div></li>' for i in rows)
-    body = f"""<main class="hub"><div class="wrap head"><h1>Newswire: official filings and notices</h1><p>Each line opens the original document at the regulator or the US Securities and Exchange Commission. We do not rewrite them. The one-line descriptions are made with AI assistance.</p><nav class="tabs" aria-label="Topics">{tabs}</nav></div>
+    body = f"""<main class="hub"><div class="wrap head"><nav class="crumb" aria-label="Breadcrumb"><a href="/news">News</a> / <span>Newswire</span></nav><h1>Newswire</h1><p>New filings from companies and regulators. Each line opens the original document at the regulator or the US Securities and Exchange Commission. We do not rewrite them. The one-line descriptions are made with AI assistance.</p><nav class="tabs" aria-label="Topics">{tabs}</nav></div>
 <div class="wrap">{f'<ul class="fil">{lst}</ul>' if lst else '<p class="note">Nothing here right now. Choose another topic or try again in a few minutes.</p>'}</div></main>"""
-    return _page("Official pharma filings and notices | CompePharma", "New company filings and regulator notices in pharma, each linked to the original document.", "/filings", body, active="filings", robots="noindex,follow")
+    return _page("Official pharma filings and notices | CompePharma", "New company filings and regulator notices in pharma, each linked to the original document.", "/filings", body, active="news", robots="noindex,follow")
 
 
 @router.get("/static/tools.js", include_in_schema=False)

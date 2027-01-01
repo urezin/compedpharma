@@ -374,6 +374,8 @@ def _startup():
 # Public news portal (the business of pharma) is the homepage; the CRM/HR app lives at /app.
 import portal as _portal  # noqa: E402
 import news as _news  # noqa: E402
+import medicines as _medicines  # noqa: E402
+app.include_router(_medicines.router)     # a page for each medicine, and the search
 app.include_router(_news.router)     # front page, stories, RSS
 app.include_router(_hub.router)      # calculators, data, guides, calendar, filings
 app.include_router(_portal.router)
