@@ -58,13 +58,15 @@ def bodies(s: dict) -> dict[str, tuple[str, str, str]]:
 <p>{_e(s['what'])}</p>
 <p>{_e(n)} is written for {_e(s['audience'])}.</p>
 <h2>What you find here</h2>
-<ul><li><b><a href="/tools">Calculators</a></b> that answer one question each and explain the rule behind the answer.</li>
+<ul><li><b><a href="/news">News</a></b> on sales, prices, deals, approvals and patents. Each story lists its sources and has a chart drawn from them.</li>
+<li><b><a href="/tools">Calculators</a></b> that answer one question each and explain the rule behind the answer.</li>
 <li><b><a href="/data/best-selling-drugs">The 100 best-selling medicines</a></b>, with 2025 sales, the document each figure comes from, and scenarios to 2031.</li>
 <li><b><a href="/guides">Guides</a></b> with worked examples, sources and the date of the last check.</li>
-<li><b><a href="/calendar">FDA dates</a></b> and <b><a href="/filings">official filings</a></b>, linked to the original records.</li></ul>
+<li><b><a href="/calendar">FDA dates</a></b> and a <b><a href="/filings">newswire of official filings</a></b>, linked to the original records.</li></ul>
 <h2>What changed in January 2027</h2>
 <p>Until the end of 2026 {_e(n)} was a news site with many short articles a day, drafted with AI from press releases. We stopped
-that. Readers can open the original documents themselves, and we add more by explaining how the business works.</p>
+that. The newswire now links straight to the original documents. We publish fewer stories, and only when we can add something: a
+comparison, a calculation or data of our own.</p>
 <h2>Who publishes {_e(n)}</h2>
 <p>{_e(n)} is published by {_e(OPERATOR)}, based in {_e(CITY)}. PQRA has worked in pharmaceutical regulatory affairs,
 quality and pharmacovigilance for clients in Greece and Cyprus, and that experience decides what the site covers and how
@@ -91,7 +93,7 @@ the story, with a note on the page when the change is material.</li>
     editorial = f"""<h1>Editorial policy</h1><div class="upd">Last updated {UPDATED}</div>
 <h2>Sources</h2>
 <p>We work from primary records wherever they exist: laws and official journals, medicines regulators (FDA, EMA and national
-authorities), company reports and filings with the US Securities and Exchange Commission. Each guide and calculator lists its
+authorities), company reports and filings with the US Securities and Exchange Commission. Each story, guide and calculator lists its
 sources. Where we rely on a study or a secondary source, we name it. We do not rewrite other publications' articles.</p>
 <h2>Use of AI tools</h2>
 <p>We use AI language models (Anthropic's Claude) to draft texts, to check them against the sources and to write code. Facts,
@@ -101,6 +103,9 @@ what appears here.</p>
 <h2>Examples, estimates and opinions</h2>
 <p>Companies in worked examples are invented, and the text says so. Estimates, such as sales after 2025 or the year in which
 protection ends, are marked as ours, with the method. We do not give investment recommendations.</p>
+<h2>What we choose to cover</h2>
+<p>A story has to add something to the document it is based on: a comparison, a calculation, or figures from our own database. If it
+does not, the item stays in the newswire, which links to the original. We also report it when our own forecasts turn out wrong.</p>
 <h2>Keeping pages up to date</h2>
 <p>When a rule changes, we change the page and its date. We would rather have thirty pages that are right than a thousand that
 were right once.</p>

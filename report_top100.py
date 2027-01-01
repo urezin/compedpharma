@@ -318,7 +318,7 @@ def report():
 <p class="sub">The 100 best-selling medicines earned {_b(tot25)} in 2025. We grouped them into {len(tas)} therapeutic areas and projected each
 drug through 2031, with patent expiries, US Medicare negotiated prices and the launches most likely to take their place.</p>
 <div class="row"><a class="btn" href="#findings">Key findings</a><a class="btn ghost" href="{PATH}.csv">Download the data (CSV)</a></div>
-<p class="note" style="color:#9aa3b2">Published {PUBLISHED}. Sales: company-reported FY2025, USD.</p></div></section>
+<p class="note" style="color:#9aa3b2">Published {PUBLISHED}. Sales: company-reported FY2025, USD. Update of 1 January 2027: Mounjaro has already passed our base figure for 2026, see <a href="/news/mounjaro-passes-keytruda" style="text-decoration:underline">the story</a>.</p></div></section>
 <main class="wrap">
 <section class="bz-sec"><div class="rp-kpi">
 <div class="bz-num"><b>{_b(tot25)}</b><span>2025 sales of the top 100 drugs, from {n_co} companies</span></div>

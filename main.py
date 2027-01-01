@@ -373,6 +373,8 @@ def _startup():
 
 # Public news portal (the business of pharma) is the homepage; the CRM/HR app lives at /app.
 import portal as _portal  # noqa: E402
+import news as _news  # noqa: E402
+app.include_router(_news.router)     # front page, stories, RSS
 app.include_router(_hub.router)      # calculators, data, guides, calendar, filings
 app.include_router(_portal.router)
 import legal as _legal  # noqa: E402
@@ -380,7 +382,7 @@ import gate as _gate_mod  # noqa: E402
 app.include_router(_gate_mod.router)   # reader paywall ($4.99/month, accounts live on VigiEye)
 app.include_router(_legal.make_router(
     {"name": "CompePharma", "domain": "compepharma.com",
-     "what": "CompePharma is a free reference site on the business of pharma: calculators, a database of the 100 best-selling "
+     "what": "CompePharma covers the business of medicines: news with its sources, free calculators, a database of the 100 best-selling "
              "medicines with a source for each figure, and guides to deals, prices, patents, exclusivity and FDA dates.",
      "audience": "people who work in pharma and biotech, or invest in it, or study it",
      "sister": ("VigiEye", "https://vigi-eye.com/"), "sister_scope": "regulatory side: approvals, pharmacovigilance, quality, guidelines and the PDUFA calendar",

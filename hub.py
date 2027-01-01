@@ -1,12 +1,12 @@
 """
-CompePharma reference desk: calculators, the best-selling medicines database, guides, FDA calendar and official filings.
+CompePharma reference section (the newsroom is in news.py): calculators, the best-selling medicines database, guides, FDA calendar and official filings.
 
 Replaces the former news front page (1 Jan 2027). The old front was built from short AI rewrites of press releases, which
 Google AdSense classed as low-value content. What is published here is our own: tools that run in the browser, a data set
 with a source for every figure, and guides that are checked and kept up to date. Nothing in this module needs VigiEye to
 be up except the calendar and the filings list, and both degrade to a plain message.
 
-Routes: /  /tools  /tools/{slug}  /data/best-selling-drugs  /guides  /guides/{slug}  /calendar  /filings  /static/tools.js
+Routes: /tools  /tools/{slug}  /data/best-selling-drugs  /guides  /guides/{slug}  /calendar  /filings  /static/tools.js
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 import guides_data as _g
+import news_data as _n
 import portal as _p
 from portal import BASE, EDITOR, EDITOR_URL, _e, _fmt, _load, _page
 
@@ -26,7 +27,7 @@ router = APIRouter()
 _HERE = os.path.dirname(os.path.abspath(__file__))
 GUIDE = {g["slug"]: g for g in _g.GUIDES}
 DATA_PATH = "/data/best-selling-drugs"
-JS_V = "1"
+JS_V = "2"
 
 
 # ---- calculators -------------------------------------------------------------------------------------
@@ -230,42 +231,6 @@ def _date_rows(rows) -> str:
     return "".join(f'<tr><td class="dt">{_e(_fmt(i["date"]))}</td><td><a href="{_e(i.get("url"))}">{_e(i.get("title"))}</a></td><td>{_e(i.get("label"))}</td></tr>' for i in rows)
 
 
-@router.get("/", response_class=HTMLResponse, include_in_schema=False)
-def home():
-    top10 = sum(x["s2025"] for x in _D["drugs"][:10])
-    lead, rest = GUIDE["eu-data-exclusivity-new-rules"], [g for g in _g.GUIDES if g["slug"] != "eu-data-exclusivity-new-rules"][:6]
-    dates = _dates(6)
-    dates_html = (f'<table class="plain"><tbody>{_date_rows(dates)}</tbody></table><p class="more2"><a href="/calendar">All coming FDA dates</a></p>' if dates
-                  else '<p class="note">The calendar is being refreshed. <a href="/calendar">Open the calendar page</a>.</p>')
-    body = f"""<main class="hub">
-<section class="top"><div class="wrap topg">
-<div class="tt"><h1>What medicines earn, what they are worth and when protection ends</h1>
-<p>Free calculators, a database of the 100 best-selling medicines and plain guides to the business of pharma. Every reported sales figure links to its source.</p>
-<p class="acts"><a class="b1" href="/tools">Open the calculators</a><a class="b2" href="{DATA_PATH}">Explore the 100 medicines</a></p></div>
-<div class="racebox"><div class="rh"><h2>The ten largest medicines</h2><output id="race-l" for="race-y">2025, reported sales</output></div>
-<ol id="race" class="race"><li><span class="rn">Loading the chart</span></li></ol>
-<label class="rs"><span>Move the year</span><input id="race-y" type="range" min="2025" max="2031" step="1" value="2025"><span class="rt"><i>2025</i><i>2031</i></span></label>
-<p class="rnote">2025 figures are company-reported sales. Later years are our own base scenario, not company guidance. <a href="/market-analysis/top-100-drugs#method">Method</a></p></div>
-</div></section>
-<section class="sec"><div class="wrap"><div class="sh2"><h2>Nine calculators, nine questions</h2><p>They run in your browser. Nothing you type is sent to us.</p></div>{_tool_list()}</div></section>
-<section class="sec tint"><div class="wrap"><div class="sh2"><h2>Guides</h2><p>How the business works, with worked examples.</p></div>
-<div class="gg"><a class="gl" href="/guides/{lead['slug']}"><span class="tagx">Rules changed in December 2026</span><h3>{_e(lead['title'])}</h3><p>{_e(lead['desc'])}</p></a>
-<ul class="gs">{"".join(f'<li><a href="/guides/{g["slug"]}"><b>{_e(g["title"])}</b><span>{_e(g["short"])}</span></a></li>' for g in rest)}</ul></div>
-<p class="more2"><a href="/guides">All {len(_g.GUIDES)} guides</a></p></div></section>
-<section class="sec"><div class="wrap two"><div><div class="sh2"><h2>Coming FDA dates</h2></div>{dates_html}</div>
-<div class="facts"><h2>From the data</h2><dl><div><dt>${_TOT25:.0f}bn</dt><dd>earned by the 100 best-selling medicines in 2025</dd></div>
-<div><dt>{top10 / _TOT25 * 100:.0f}%</dt><dd>of that came from just ten of them</dd></div>
-<div><dt>{sum(1 for x in _D["drugs"] if x.get("loe_us") and 2026 <= x["loe_us"] <= 2031)}</dt><dd>of the 100 are expected to lose US protection between 2026 and 2031</dd></div></dl><p><a href="{DATA_PATH}">See which ones</a></p></div></div></section>
-<section class="sec tint"><div class="wrap two"><div><h2>How this site is made</h2><p>CompePharma is published by PQRA, a regulatory and quality consultancy in Athens, under the editorial responsibility of <a href="{EDITOR_URL}">{_e(EDITOR['name'])}</a>.
-Texts are written with AI assistance from official sources, and each page says when it was last checked. <a href="/editorial-policy">Read the editorial policy</a>.</p></div>
-<div><h2>Free email</h2><p>Coming FDA dates, new official filings and a guide, on weekday mornings.</p><form method="post" action="/newsletter/subscribe" class="nlx"><input type="hidden" name="src" value="home"><input type="email" name="email" required placeholder="Your email" aria-label="Your email"><button class="b1" type="submit">Sign up</button></form></div></div></section>
-</main>{_script(True)}"""
-    ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "CompePharma", "url": BASE + "/"},
-          {"@context": "https://schema.org", "@type": "Organization", "name": "CompePharma", "url": BASE + "/", "email": "info@pqra.gr"}]
-    return _page("CompePharma: pharma calculators, drug sales data and guides",
-                 "Free calculators for PDUFA dates, rNPV, cash runway and exclusivity, sales of the 100 best-selling medicines, and plain guides to the business of pharma.", "/", body, ld=ld, active="home")
-
-
 @router.get("/tools", response_class=HTMLResponse, include_in_schema=False)
 def tools():
     body = f"""<main class="hub"><div class="wrap head"><h1>Calculators</h1><p>Pick the question you have. Each page explains the rule behind the result, shows an example and links to the source. Nothing you type leaves your browser.</p></div>
@@ -322,7 +287,8 @@ def drugs():
 <label><span>Sort by</span><select id="dx-o"><option value="sales">Sales</option><option value="gain">Largest gain on 2025</option><option value="loss">Largest loss on 2025</option><option value="loe">Year protection ends</option></select></label></form>
 <p id="dx-sum" class="dsum" aria-live="polite">100 medicines</p>
 <div class="tw"><table class="dtab"><thead><tr><th>#</th><th>Medicine</th><th>Company</th><th>Area</th><th id="dx-sh">2025, $bn</th><th id="dx-ch">On 2024</th><th>US protection ends</th><th>Source</th></tr></thead><tbody id="dx-body">{noscript}</tbody></table></div>
-<p class="note"><a href="/market-analysis/top-100-drugs.csv">Download everything as CSV</a>. Free to use with a link to this page.</p></div>
+<p class="note"><a href="/market-analysis/top-100-drugs.csv">Download everything as CSV</a>. Free to use with a link to this page.</p>
+<p class="note"><b>Update, 1 January 2027:</b> Mounjaro sold $29.3bn in the first nine months of 2026, more than our base scenario for the whole year. Treat our 2026 to 2031 figures for Mounjaro as too low until we rebuild the model on full-year results. <a href="/news/mounjaro-passes-keytruda">Read the story</a>.</p></div>
 <div class="wrap tcols"><article class="prose"><h2>What stands out</h2>
 <p><b>A few medicines carry the industry.</b> The 100 earned {_TOT25:.0f} billion dollars together. The first {half} brought in half of it. If you hold a pharma company in a fund, you probably depend on a handful of products without having chosen them.</p>
 <p><b>{_e(big[0][0])} is the largest area</b> with {big[0][1][0]} medicines and {big[0][1][1]:.0f} billion dollars. {_e(big[1][0])} follows with {big[1][1][1]:.0f} billion from {big[1][1][0]}, and {_e(big[2][0].lower())} reaches {big[2][1][1]:.0f} billion with only {big[2][1][0]}. Sales per medicine are highest there.</p>
@@ -395,7 +361,7 @@ def filings(topic: str = ""):
     rows = _filings(80, topic)
     tabs = "".join(f'<a class="{"on" if topic == k else ""}" href="/filings{f"?topic={k}" if k else ""}">{_e(v)}</a>' for k, v in [("", "All")] + TOPICS)
     lst = "".join(f'<li><span class="dt">{_e(_fmt(i.get("date", "")))}</span><div><a href="{_e(i["source_url"])}" target="_blank" rel="noopener">{_e(i["title"])}</a><small>{_e(i.get("publisher"))}</small></div></li>' for i in rows)
-    body = f"""<main class="hub"><div class="wrap head"><h1>Official filings and notices</h1><p>A reading list. Each line opens the original document at the regulator or the US Securities and Exchange Commission. We do not rewrite them. The one-line descriptions are made with AI assistance.</p><nav class="tabs" aria-label="Topics">{tabs}</nav></div>
+    body = f"""<main class="hub"><div class="wrap head"><h1>Newswire: official filings and notices</h1><p>Each line opens the original document at the regulator or the US Securities and Exchange Commission. We do not rewrite them. The one-line descriptions are made with AI assistance.</p><nav class="tabs" aria-label="Topics">{tabs}</nav></div>
 <div class="wrap">{f'<ul class="fil">{lst}</ul>' if lst else '<p class="note">Nothing here right now. Choose another topic or try again in a few minutes.</p>'}</div></main>"""
     return _page("Official pharma filings and notices | CompePharma", "New company filings and regulator notices in pharma, each linked to the original document.", "/filings", body, active="filings", robots="noindex,follow")
 
@@ -406,11 +372,6 @@ def tools_js():
 
 
 # ---- old addresses -----------------------------------------------------------------------------------
-@router.get("/news/{beat}", include_in_schema=False)
-def old_beat(beat: str):
-    return RedirectResponse(f"/filings?topic={beat}" if beat in dict(TOPICS) else "/filings", status_code=301)
-
-
 @router.get("/story/{sid}", include_in_schema=False)
 def old_story(sid: str):
     """Links in older emails: open the official document that the story was about."""
@@ -424,11 +385,13 @@ def old_insights():
     return RedirectResponse("/guides", status_code=301)
 
 
-SITEMAP = (["/", "/tools", DATA_PATH, "/guides", "/calendar", "/market-analysis/top-100-drugs", "/about", "/contact", "/editorial-policy", EDITOR_URL, "/newsletter",
-            "/market-analysis", "/enterprise", "/privacy", "/cookies", "/terms", "/disclaimer"] + [f"/tools/{t['slug']}" for t in TOOLS] + [f"/guides/{g['slug']}" for g in _g.GUIDES])
+SITEMAP = (["/", "/news", "/tools", DATA_PATH, "/guides", "/calendar", "/market-analysis/top-100-drugs", "/about", "/contact", "/editorial-policy", EDITOR_URL, "/newsletter",
+            "/market-analysis", "/enterprise", "/privacy", "/cookies", "/terms", "/disclaimer"] + [f"/tools/{t['slug']}" for t in TOOLS] + [f"/guides/{g['slug']}" for g in _g.GUIDES] + [f"/news/{x['slug']}" for x in _n.STORIES])
 # Pages with enough of our own content to carry ads. Lists, forms, legal pages and the archive never do.
-AD_PATHS = ("/", DATA_PATH, "/market-analysis/top-100-drugs", "/tools/", "/guides/")
+AD_PATHS = ("/", DATA_PATH, "/market-analysis/top-100-drugs", "/tools/", "/guides/", "/news/")
 
 
 def ads_allowed(path: str) -> bool:
+    if path.startswith("/news/") and path[6:] not in _n.STORY:
+        return False        # topic lists
     return any(path == p or (p.endswith("/") and p != "/" and path.startswith(p) and len(path) > len(p)) for p in AD_PATHS)

@@ -47,7 +47,7 @@ BEAT_BLURB = {
     "industry": "Everything else moving the pharma business.",
 }
 
-CSS_V = "1"
+CSS_V = "2"
 
 _cache: dict = {"t": 0.0, "items": [], "ticker": [], "error": None}
 _lock = threading.Lock()
@@ -503,15 +503,7 @@ def indexnow_key():
 
 @router.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
 def robots():
-    return (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nDisallow: /reader/\nSitemap: {BASE}/sitemap.xml\n")
-
-
-@router.get("/news-sitemap.xml", include_in_schema=False)
-def news_sitemap():
-    """The site no longer publishes news; the address stays so that search engines read an empty list."""
-    body = ""
-    return Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
-                    f'xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">{body}</urlset>', media_type="application/xml")
+    return (f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /app\nDisallow: /reader/\nSitemap: {BASE}/sitemap.xml\nSitemap: {BASE}/news-sitemap.xml\n")
 
 
 # ---- public ticker feed (same contract as VigiEye's /api/ticker) ----------------------------
@@ -536,8 +528,8 @@ def api_ticker(limit: int = 20, region: str = ""):
 
 
 # ---- page shell ----------------------------------------------------------------------------------------
-NAV = [("tools", "/tools", "Calculators"), ("data", "/data/best-selling-drugs", "Best-selling medicines"), ("guides", "/guides", "Guides"),
-       ("calendar", "/calendar", "FDA dates"), ("filings", "/filings", "Official filings")]
+NAV = [("news", "/news", "News"), ("data", "/data/best-selling-drugs", "Market data"), ("calendar", "/calendar", "FDA calendar"), ("tools", "/tools", "Calculators"),
+       ("guides", "/guides", "Guides"), ("filings", "/filings", "Newswire")]
 
 
 def _beatbar(active: str = "") -> str:
@@ -546,24 +538,26 @@ def _beatbar(active: str = "") -> str:
 
 def _mast(active: str = "") -> str:
     links = "".join(f'<a href="{u}"{" aria-current=" + chr(34) + "page" + chr(34) if k == active else ""}>{_e(t)}</a>' for k, u, t in NAV)
-    return (f'<a class="skip" href="#main">Skip to content</a><header class="hx"><div class="wrap"><a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a>'
-            f'<nav aria-label="Main">{links}</nav></div></header>')
+    t = date.today()
+    return (f'<a class="skip" href="#main">Skip to content</a><header class="mh"><div class="wrap mt"><div class="md"><span>{t.strftime("%A")} {t.day} {t.strftime("%B %Y")}</span></div>'
+            f'<a href="/" class="lg0" aria-label="CompePharma home">Compe<b>Pharma</b></a><div class="ma"><a href="/newsletter">Free email</a><a class="b1" href="/market-analysis">Order a report</a></div></div>'
+            f'<nav class="mn" aria-label="Main"><div class="wrap">{links}</div></nav></header>')
 
 
 def _page(title: str, desc: str, path: str, body: str, canonical: str | None = None, ld: list | None = None,
-          robots: str | None = None, active: str = "") -> HTMLResponse:
+          robots: str | None = None, active: str = "", image: str = "") -> HTMLResponse:
     can = canonical or (BASE + path)
     lds = "".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False).replace("</", "<" + chr(92) + "/")}</script>' for x in (ld or []))
     nav = "".join(f'<li><a href="{u}">{_e(t)}</a></li>' for _, u, t in NAV)
     return HTMLResponse(f"""<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_e(title)}</title><meta name="description" content="{_e(desc)}"><link rel="canonical" href="{_e(can)}">{f'<meta name="robots" content="{_e(robots)}">' if robots else ""}
 <meta property="og:type" content="website"><meta property="og:site_name" content="CompePharma"><meta property="og:title" content="{_e(title)}">
-<meta property="og:description" content="{_e(desc)}"><meta property="og:url" content="{_e(can)}"><meta property="og:image" content="{BASE}/icon-512.png"><meta name="twitter:card" content="summary">
+<meta property="og:description" content="{_e(desc)}"><meta property="og:url" content="{_e(can)}"><meta property="og:image" content="{BASE}{image or "/icon-512.png"}"><meta name="twitter:card" content="{"summary_large_image" if image else "summary"}"><link rel="alternate" type="application/rss+xml" title="CompePharma" href="{BASE}/feed.xml">
 <meta name="theme-color" content="#ffffff"><link rel="icon" href="/favicon.ico?v=2" sizes="any"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2"><link rel="manifest" href="/site.webmanifest?v=2">{FONTS}<style>{CSS}</style><link rel="stylesheet" href="/static/site.css?v={CSS_V}">{lds}</head><body>
 {_mast(active)}<div id="main">{body}</div>
-<footer class="fx"><div class="wrap"><div class="fc"><div class="fa"><div class="lg0">Compe<b>Pharma</b></div><p>Calculators, data and guides on the business of pharma. Published by PQRA, Marousi, Athens.
+<footer class="fx"><div class="wrap"><div class="fc"><div class="fa"><div class="lg0">Compe<b>Pharma</b></div><p>News and data on the business of medicines. Published by PQRA, Marousi, Athens.
 Responsible editor: <a href="{EDITOR_URL}">{_e(EDITOR["name"])}</a>.</p></div>
-<div><h2>Use</h2><ul>{nav}<li><a href="/newsletter">Free email</a></li></ul></div>
+<div><h2>Read and use</h2><ul>{nav}<li><a href="/newsletter">Free email</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
 <div><h2>For companies</h2><ul><li><a href="/market-analysis/top-100-drugs">Five-year outlook</a></li><li><a href="/market-analysis">Order a market analysis</a></li><li><a href="/enterprise">Enterprise</a></li><li><a href="/app">CRM and HR app</a></li><li><a href="{VIGIEYE}/?utm_source=compepharma">VigiEye regulatory news</a></li></ul></div>
 <div><h2>About</h2><ul><li><a href="/about">About us</a></li><li><a href="/contact">Contact</a></li><li><a href="/editorial-policy">Editorial policy</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/cookies">Cookies</a></li><li><a href="/terms">Terms of use</a></li><li><a href="/disclaimer">Disclaimer</a></li></ul></div></div>
 <p class="ff">© {date.today().year} PQRA. {_legal.FOOTER_NOTE}</p></div></footer></body></html>""")
