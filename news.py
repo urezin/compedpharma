@@ -14,6 +14,7 @@ import adsense
 import business as _b
 import hub as _h
 import news_art
+import news_pics
 from news_data import STORIES, STORY, TOPICS
 from portal import BASE, EDITOR, EDITOR_URL, _e, _fmt, _page
 
@@ -98,7 +99,7 @@ def _doors() -> str:
 
 
 def _row(s) -> str:
-    return (f'<article class="rw"><a href="/news/{s["slug"]}"><div class="pic">{news_art.art(s)}</div><div><span class="kx">{_e(TOPICS[s["topics"][0]])}</span>'
+    return (f'<article class="rw"><a href="/news/{s["slug"]}"><div class="pic">{news_pics.pic(s)}</div><div><span class="kx">{_e(TOPICS[s["topics"][0]])}</span>'
             f'<h3>{_e(s["title"])}</h3><p>{_e(s["dek"])}</p>{_when(s)}</div></a></article>')
 
 
@@ -106,7 +107,7 @@ def _datelist(n: int = 8) -> str:
     li = ""
     for x in _h._dates(n):
         d = date.fromisoformat(x["date"][:10])
-        kind = "EMA opinions on new EU medicines" if x.get("ema") else "FDA decision due" if "PDUFA" in str(x.get("label")) else "FDA expert meeting"
+        kind = x["note"] if x.get("ema") else "FDA decision due" if "PDUFA" in str(x.get("label")) else "FDA expert meeting"
         li += f'<li{" class=eu" if x.get("ema") else ""}><a href="{_e(x.get("url"))}"><b>{d.day} {d.strftime("%b")}</b><span>{_e(x.get("title"))}<small>{kind}</small></span></a></li>'
     return li or "<li>The calendar is being refreshed.</li>"
 
@@ -121,7 +122,7 @@ def home():
     top = "".join(f'<li><a href="{x["u"]}"><span>{_e(x["b"])}<small>{_e(x["c"])}</small></span><b>${x["s"]:.1f}bn</b></a></li>' for x in _j.loads(_m.tablets_json(10).replace("<\\/", "</")))
     s0 = STORIES[0]
     body = f"""<main class="hub tr"><h1 class="vh">CompePharma: news and data on the business of medicines</h1><div class="wrap tg">
-<div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_art.art(s0)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
+<div class="tm"><article class="tl"><a href="/news/{s0["slug"]}"><div class="pic">{news_pics.pic(s0)}</div><span class="kx">{_e(TOPICS[s0["topics"][0]])}</span><h2>{_e(s0["title"])}</h2><p>{_e(s0["dek"])}</p>{_when(s0)}</a></article>
 <div class="rows">{"".join(_row(s) for s in STORIES[1:8])}</div><a class="all" href="/news">All news</a>
 <section><h2 class="sh">Company results</h2><ul class="ecards">{_s.cards()}</ul><a class="all" href="/stocks">All companies and the stock picker</a></section>
 <section><h2 class="sh">Newswire</h2><p class="shn">New filings from companies and regulators. Each line opens the original document.</p><ul class="wire">{_wire_html(_wire(8)) or "<li>The newswire is being refreshed.</li>"}</ul><a class="all" href="/filings">All filings</a></section></div>

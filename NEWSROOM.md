@@ -31,3 +31,7 @@ Copy an existing entry. Fields: `slug`, `title` (up to 95 characters, says what 
 
 ## Results of listed companies
 `stocks_data.py` holds our reading of each company's latest quarter (EARNINGS). When a company in LISTED reports, replace its entry: the headline line, four to six rows from the release, what went well, what to be careful about, the forecast (old and new), what to watch next, and the source. Use the company's own release or filing only. Never write buy, sell, hold, cheap, expensive, a price target or a prediction of the share price. The stock picker is arithmetic on stated facts and must stay that way.
+
+## Story pictures
+Lists and the front page show an illustration from `news_pics.py` (pen, bottle, deal, stamp, calendar, cliff, flask, gavel), chosen from the story's first topic. To choose another, add `pic="flask"` (or another name) to the story's `art`. The story page and the share picture keep the chart. Use gavel for court cases and flask for research and trial results.
+Give every story a key figure for its picture: `big="89"` (at most 7 characters) and `cap="new medicines backed by the EMA committee in 2026"` (at most 60 characters) inside `art`. Cover the EMA as well as the FDA: the monthly CHMP meeting notes (new medicines, new uses, negative opinions, running totals) and PRAC safety recommendations are primary sources.

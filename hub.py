@@ -215,15 +215,23 @@ EMA_CHMP = [("2027-01-25", "2027-01-28"), ("2027-02-22", "2027-02-25"), ("2027-0
             ("2027-09-13", "2027-09-16"), ("2027-10-11", "2027-10-14"), ("2027-11-08", "2027-11-11"), ("2027-12-13", "2027-12-16")]
 
 
+# EMA's safety committee (PRAC), 2027, from EMA's own timetable. The August meeting is replaced by a written procedure if needed.
+PRAC_SRC = "https://www.ema.europa.eu/en/documents/other/prac-meetings-2027-2028_en.pdf"
+EMA_PRAC = [("2027-01-11", "2027-01-14"), ("2027-02-08", "2027-02-11"), ("2027-03-15", "2027-03-18"), ("2027-04-12", "2027-04-15"), ("2027-05-10", "2027-05-13"),
+            ("2027-06-07", "2027-06-10"), ("2027-07-05", "2027-07-08"), ("2027-08-30", "2027-09-02"), ("2027-09-27", "2027-09-30"), ("2027-10-25", "2027-10-28"), ("2027-11-29", "2027-12-02")]
+
+
 def _ema() -> list:
     t, out = date.today().isoformat(), []
-    for a, b in EMA_CHMP:
-        if b < t:
-            continue
-        da, db = date.fromisoformat(a), date.fromisoformat(b)
-        span = f"{da.day} to {db.day} {db.strftime('%B')}" if da.month == db.month else f"{da.day} {da.strftime('%B')} to {db.day} {db.strftime('%B')}"
-        out.append(dict(date=b, ema=True, url=EMA_SRC, label="EMA opinions, in writing" if a[5:7] == "08" else "EMA opinions",
-                        title=f"EMA medicines committee (CHMP), {span}" + (", written procedure" if a[5:7] == "08" else "")))
+    for rows, name, label, note, src in ((EMA_CHMP, "EMA medicines committee (CHMP)", "EMA opinions", "EMA opinions on new EU medicines", EMA_SRC),
+                                         (EMA_PRAC, "EMA safety committee (PRAC)", "EMA safety review", "EMA safety recommendations", PRAC_SRC)):
+        for a, b in rows:
+            if b < t:
+                continue
+            da, db = date.fromisoformat(a), date.fromisoformat(b)
+            span = f"{da.day} to {db.day} {db.strftime('%B')}" if da.month == db.month else f"{da.day} {da.strftime('%B')} to {db.day} {db.strftime('%B')}"
+            wr = name.endswith("(CHMP)") and a[5:7] == "08"
+            out.append(dict(date=b, ema=True, url=src, note=note, label=label + (", in writing" if wr else ""), title=f"{name}, {span}" + (", written procedure" if wr else "")))
     return out
 
 
@@ -386,6 +394,7 @@ def calendar():
 <div class="wrap tcols"><div>{tab}</div><aside class="next"><h2>Understand the dates</h2><a href="/guides/pdufa-dates-explained"><b>{_e(GUIDE["pdufa-dates-explained"]["title"])}</b><span>Guide</span></a><a href="/tools/pdufa-date-calculator"><b>When will the FDA decide?</b><span>PDUFA date calculator</span></a></aside></div>
 <div class="wrap"><article class="prose"><h2>Before you use a date</h2><p>A goal date is the day by which the FDA aims to answer. The answer can come earlier or later, and it can be no. The FDA does not publish goal dates itself. They become known when a company announces them, so this list is never complete. Smaller companies and private ones often say nothing.</p>
 <p>An advisory committee is a public meeting at which outside experts discuss a medicine and usually vote. The FDA is not bound by the vote, but it follows it more often than not.</p><h2 id="ema">How the EMA dates work</h2><p>In the EU, the European Medicines Agency's committee for human medicines, the CHMP, meets once a month for up to four days. It adopts its opinions on new medicines by the last day, and the EMA publishes them shortly after. That last day is the one we list. A positive opinion is a recommendation: the European Commission then grants the marketing authorisation, usually within about two months.</p>
+<p>We also list the safety committee, the PRAC, which meets two weeks earlier. It reviews side effects of medicines already on the market and can recommend new warnings, restrictions or, rarely, suspension. Its recommendations are published on the Friday of the meeting week, from <a href="{PRAC_SRC}" rel="noopener">its own timetable</a>.</p>
 <p>Unlike the FDA, the EMA does not decide medicine by medicine on announced dates. The list of medicines under evaluation is public, but which ones reach an opinion at a given meeting is known only from the agenda, published when the meeting starts. In August the committee works in writing, without a meeting. The dates come from <a href="{EMA_SRC}" rel="noopener">the EMA's timetable for 2027 and 2028</a> and can change.</p>{NOT_ADVICE}</article></div></main>"""
     return _page("FDA and EMA calendar: PDUFA dates and CHMP meetings | CompePharma", "Coming FDA goal dates (PDUFA), advisory committee meetings and the 2027 meetings of the EMA's CHMP, where opinions on new EU medicines are adopted.", "/calendar", body, active="calendar")
 

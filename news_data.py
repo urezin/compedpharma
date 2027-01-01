@@ -30,7 +30,42 @@ CLIFF = [(2026, 30.6, 6), (2027, 26.7, 6), (2028, 33.1, 5), (2029, 80.9, 8), (20
 DEALS = [("Sanofi", "Insmed", 41.0), ("CVC and GBL", "Recordati", 12.4), ("Sun Pharma", "Organon", 11.75), ("Merck KGaA", "Bio-Techne", 11.3), ("AbbVie", "Apogee", 10.9), ("GSK", "Nuvalent", 10.6), ("Vertex", "Crinetics", 10.0)]
 
 STORIES = [
- dict(slug="mounjaro-passes-keytruda", art=dict(tone="butter", kind="slope", hot="Mounjaro", lo="#8a94a6", rows=[("Keytruda", 23.3, 25.0, "$23.3bn", "$25.0bn"), ("Mounjaro", 15.6, 29.3, "$15.6bn", "$29.3bn")], **{"from": "Jan to Sep 2025", "to": "Jan to Sep 2026"},
+ dict(slug="ema-chmp-2026-new-medicines", art=dict(big="89", cap="new medicines backed by the EMA committee in 2026", tone="sky", kind="columns", hot="2026", rows=[("2025", 104, "104"), ("2026", 89, "89")],
+           label="Positive opinions on new medicines from the EMA committee: 104 in 2025 and 89 in 2026"), date="2027-01-01", topics=["launches"],
+  title="The EMA's committee backed 89 new medicines in 2026, fifteen fewer than in 2025",
+  seo="EMA CHMP 2026: 89 new medicines recommended",
+  dek="Fewer new medicines, but many more new uses for existing ones. The December meeting added ten, among them the first cholesterol pill of its kind and an mRNA flu vaccine.",
+  points=["89 positive opinions on new medicines in 2026, against 104 in 2025.", "New uses for existing medicines went the other way: 117, up from 89.", "The committee meets next from 25 to 28 January."],
+  sources=[("EMA, Meeting highlights from the CHMP, 7 to 10 December 2026", "https://www.ema.europa.eu/en/news/meeting-highlights-committee-medicinal-products-human-use-chmp-7-10-december-2026"),
+           ("EMA, Meeting highlights from the CHMP, 8 to 11 December 2025", "https://www.ema.europa.eu/en/news/meeting-highlights-committee-medicinal-products-human-use-chmp-8-11-december-2025"),
+           ("EMA, CHMP meetings in 2027 and 2028", "https://www.ema.europa.eu/system/files/documents/other/final-chmp-dates-2027-2028_en.pdf")],
+  rel=["eu-data-exclusivity-new-rules", "chance-of-approval-by-phase"], tool="eu-exclusivity-calculator",
+  body="""<p class="lead">The European Medicines Agency's committee for human medicines, the CHMP, closed 2026 with 89 positive opinions on new medicines. A year earlier the count stood at 104.</p>
+<p>Both figures come from the statistics the EMA publishes after each monthly meeting. The December notes carry the running total for the year, so the two Decembers can be set side by side.</p>
+<div class="tw"><table><caption>The committee's year, as counted in the December meeting notes</caption><thead><tr><th>Opinions and applications</th><th>2025</th><th>2026</th></tr></thead><tbody>
+<tr><td>Positive opinions on new medicines</td><td>104</td><td>89</td></tr><tr><td>Negative opinions on new medicines</td><td>7</td><td>9</td></tr>
+<tr><td>New uses for medicines already authorised</td><td>89</td><td>117</td></tr><tr><td>Applications for new medicines withdrawn</td><td>22</td><td>12</td></tr></tbody></table></div>
+<h2>Fewer new names, more new uses</h2>
+<p>New medicines fell by 15, or 14%. New uses for medicines that already have an EU authorisation rose by 28, or 31%. Companies are getting more out of what they already sell. In December alone the committee backed wider use of Keytruda, Eliquis and six other medicines.</p>
+<p>The count is broader than the FDA's. It includes generics and biosimilars, which the FDA's list of 61 novel medicines leaves out, so the two numbers cannot be compared directly.</p>
+<p>Companies also gave up less often. Twelve applications for new medicines were withdrawn during the year, against 22 in 2025. The committee said no nine times, twice more than the year before.</p>
+<h2>What December added</h2>
+<p>Ten positive opinions came out of the meeting of 7 to 10 December. Nine are listed here. The tenth is a biosimilar.</p>
+<div class="tw"><table><caption>Positive opinions on new medicines, December 2026</caption><thead><tr><th>Medicine</th><th>Company</th><th>For</th></tr></thead><tbody>
+<tr><td>Lipfendra and Secorzio (enlicitide)</td><td>MSD</td><td>High cholesterol. One medicine under two names</td></tr>
+<tr><td>mFlusiva (mRNA flu vaccine)</td><td>Moderna</td><td>Preventing flu in adults aged 50 and over</td></tr>
+<tr><td>Beqalzi (sonrotoclax)</td><td>BeOne</td><td>Mantle cell lymphoma that has come back. Conditional</td></tr>
+<tr><td>Talemqi (taletrectinib)</td><td>Eisai</td><td>Advanced lung cancer with a ROS1 change</td></tr>
+<tr><td>Pasatru (garetosmab)</td><td>Regeneron</td><td>FOP, a rare disease that turns muscle into bone</td></tr>
+<tr><td>Yorlivi (norucholic acid)</td><td>Dr. Falk Pharma</td><td>Primary sclerosing cholangitis, a rare liver disease. Conditional</td></tr>
+<tr><td>Tachymist (etripamil)</td><td>FGK Representative Service</td><td>Stopping episodes of a fast heart rhythm (PSVT)</td></tr>
+<tr><td>Ambelvist (gadoquatrane)</td><td>Bayer</td><td>Contrast for MRI scans</td></tr></tbody></table></div>
+<p>Enlicitide stands out. It lowers cholesterol through PCSK9, a target that until now was reached only by injection, and it is a pill. Pasatru had its FDA approval in August, so Europe follows about four months behind.</p>
+<p>One application failed. The committee gave a negative opinion on Pimjetmi (pimicotinib), from Merck of Germany, for a rare tumour of the joints.</p>
+<h2>What to watch</h2>
+<p>A positive opinion is a recommendation. The European Commission grants the authorisation, usually within about two months, so the December medicines should be authorised by the middle of February. After that each country sets its own price and decides on reimbursement, which can take far longer.</p>
+<p>The committee meets next from 25 to 28 January. Our <a href="/calendar">calendar</a> lists its meetings for the whole of 2027 next to the FDA's dates.</p>"""),
+ dict(slug="mounjaro-passes-keytruda", art=dict(big="$29.3bn", cap="Mounjaro sales, January to September 2026", tone="butter", kind="slope", hot="Mounjaro", lo="#8a94a6", rows=[("Keytruda", 23.3, 25.0, "$23.3bn", "$25.0bn"), ("Mounjaro", 15.6, 29.3, "$15.6bn", "$29.3bn")], **{"from": "Jan to Sep 2025", "to": "Jan to Sep 2026"},
            label="Mounjaro rises from 15.6 to 29.3 billion dollars and passes Keytruda, which rises from 23.3 to 25.0"), date="2027-01-01", topics=["markets"],
   title="Mounjaro has passed Keytruda as the world's best-selling medicine",
   seo="Mounjaro passes Keytruda as the best-selling medicine",
@@ -52,7 +87,7 @@ STORIES = [
 <p>The scenarios we published in November put Mounjaro at $28.9bn for all of 2026 in the base case. It passed that in nine months. Please read our 2026 figure for Mounjaro as out of date until we rebuild the model on full-year results.</p>
 <h2>What to watch</h2>
 <ul><li>Full-year results from both companies, due in the coming weeks.</li><li>Medicare's new price for the rival semaglutide, <a href="/news/medicare-prices-2027">in force since today</a>.</li><li>Foundayo, Lilly's obesity tablet, approved in April 2026. It sold $184m in the third quarter.</li></ul>"""),
- dict(slug="medicare-prices-2027", art=dict(tone="cobalt", kind="bars", hot="Ozempic", title="New price as a share of the 2024 list price", rows=[(n.split(",")[0], d / c, f"-{round((1 - d / c) * 100)}%") for n, _, c, d, _v in sorted(MFP, key=lambda r: r[3] / r[2])],
+ dict(slug="medicare-prices-2027", art=dict(big="$274", cap="a month for Ozempic under Medicare, from $959", tone="cobalt", kind="bars", hot="Ozempic", title="New price as a share of the 2024 list price", rows=[(n.split(",")[0], d / c, f"-{round((1 - d / c) * 100)}%") for n, _, c, d, _v in sorted(MFP, key=lambda r: r[3] / r[2])],
            label="The new Medicare price as a share of the list price for 15 medicines. Cuts run from 38 to 85 percent"), date="2027-01-01", topics=["pricing"],
   title="Medicare's new prices start today: 15 medicines, cut by 38% to 85%",
   seo="Medicare negotiated prices 2027: all 15 medicines",
@@ -73,7 +108,7 @@ STORIES = [
 <p>Entresto, Stelara, Xarelto and NovoLog/Fiasp had negotiated prices in 2026 and no longer do. The law takes a medicine off the list once a generic or biosimilar is approved and really on the market. From then on, competition is meant to set the price. Farxiga, Januvia, Janumet, Ofev and Pomalyst follow on 1 January 2028, so three medicines priced today keep that price for a single year.</p>
 <h2>What to watch</h2>
 <ul><li>By 1 February, CMS has to name the medicines for 2029.</li><li>Prices for the third round, 2028, are already published. Our <a href="/guides/medicare-drug-price-negotiation">guide to the negotiation</a> explains how to put them in a forecast.</li></ul>"""),
- dict(slug="sanofi-insmed-biggest-deal-2026", art=dict(tone="mint", kind="tablets", rows=[(t, v, f"${v:g}bn") for _, t, v in DEALS], label="Tablets sized by deal value. Insmed at 41 billion dollars is far larger than six others between 10 and 12.4 billion"), date="2027-01-01", topics=["deals"],
+ dict(slug="sanofi-insmed-biggest-deal-2026", art=dict(big="$41bn", cap="Sanofi for Insmed, the largest deal of 2026", tone="mint", kind="tablets", rows=[(t, v, f"${v:g}bn") for _, t, v in DEALS], label="Tablets sized by deal value. Insmed at 41 billion dollars is far larger than six others between 10 and 12.4 billion"), date="2027-01-01", topics=["deals"],
   title="Sanofi's $41bn for Insmed was more than three times any other deal of 2026",
   seo="Biggest pharma deals of 2026: Sanofi and Insmed",
   dek="Six other takeovers worth $10bn or more were announced in the year. None came near it. An FDA decision this month is the first test.",
@@ -94,7 +129,7 @@ STORIES = [
 <p>Insmed's shareholders and the competition authorities have to agree. Sanofi expects to close in the first half of 2027. Before that, on 28 January, the FDA is due to decide whether Arikayce can be used in more patients and move from accelerated to full approval.</p>
 <h2>What to watch</h2>
 <ul><li>28 January: the <a href="/news/fda-decisions-january-2027">FDA decision on Arikayce</a>.</li><li>Insmed's shareholder vote.</li><li>Sun Pharma's purchase of Organon, which the companies expect to close early in 2027.</li></ul>"""),
- dict(slug="fda-approvals-2026-record", art=dict(tone="lilac", kind="columns", hot="2026", rows=[(str(y), n, str(n)) for y, n in APPROVALS], label="New medicines approved by the FDA each year from 2018 to 2026. 2026 is highest with 61"), date="2027-01-01", topics=["launches"],
+ dict(slug="fda-approvals-2026-record", art=dict(big="61", cap="new medicines approved by the FDA in 2026", tone="lilac", kind="columns", hot="2026", rows=[(str(y), n, str(n)) for y, n in APPROVALS], label="New medicines approved by the FDA each year from 2018 to 2026. 2026 is highest with 61"), date="2027-01-01", topics=["launches"],
   title="The FDA approved 61 new medicines in 2026, and rivals kept arriving in pairs",
   seo="FDA approvals 2026: 61 new medicines",
   dek="It is the highest yearly total on the FDA's list, above the 59 of 2018. For patients the competition may matter more than the record.",
@@ -114,7 +149,7 @@ STORIES = [
 <h2>What the number leaves out</h2>
 <p>The list counts active ingredients that were never approved before by the FDA's drug centre. It does not include vaccines and gene therapies, which another centre handles, or new uses of older medicines. It was last updated on 21 December, so a late approval could still be added.</p>
 <p>A high count is not a forecast for 2027 either. The total fell from 59 to 48 after the last record.</p>"""),
- dict(slug="fda-decisions-january-2027", art=dict(tone="coral", kind="month", year=2027, month=1, marks={21: "Muscle", 28: "Lung", 29: "Tremor", 30: "Immune"}, label="January 2027 as a blister pack with four FDA target dates: 21, 28, 29 and 30 January"), date="2027-01-01", topics=["launches"],
+ dict(slug="fda-decisions-january-2027", art=dict(big="4", cap="dated FDA decisions in January 2027", tone="coral", kind="month", year=2027, month=1, marks={21: "Muscle", 28: "Lung", 29: "Tremor", 30: "Immune"}, label="January 2027 as a blister pack with four FDA target dates: 21, 28, 29 and 30 January"), date="2027-01-01", topics=["launches"],
   title="FDA in January: four dated decisions, and two medicines asking for a first approval",
   seo="FDA decisions January 2027: dates and what to know",
   dek="Duchenne on the 21st, a lung infection on the 28th, essential tremor on the 29th and a rare immune disease on the 30th.",
@@ -135,7 +170,7 @@ STORIES = [
 <h2>How likely is a yes?</h2>
 <p>Between 2011 and 2020, about 91% of applications for new medicines that reached the FDA were approved in the end. That is an average over all diseases and includes second attempts. It says little about one file, and less about one date.</p>
 <p>The live list, with every date we know of, is on our <a href="/calendar">FDA calendar</a>.</p>"""),
- dict(slug="patent-cliff-2029", art=dict(tone="ink", kind="columns", hot="2029", rows=[(str(y), v, f"${v:.0f}bn") for y, v, _ in CLIFF], label="2025 sales by year of losing US protection. 2029 is highest with 81 billion dollars"), date="2027-01-01", topics=["legal", "markets"],
+ dict(slug="patent-cliff-2029", art=dict(big="$81bn", cap="of sales lose US protection in 2029", tone="ink", kind="columns", hot="2029", rows=[(str(y), v, f"${v:.0f}bn") for y, v, _ in CLIFF], label="2025 sales by year of losing US protection. 2029 is highest with 81 billion dollars"), date="2027-01-01", topics=["legal", "markets"],
   title="Forget 2026. The patent cliff that matters is 2029",
   seo="Patent cliff 2026 to 2031: the year that matters is 2029",
   dek="We counted what the 100 best-selling medicines earn in the year they lose US protection. One year holds $81bn of the $212bn.",
